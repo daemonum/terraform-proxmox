@@ -1,0 +1,7 @@
+directory:
+  - instances
+  - modules
+framework:
+  - terraform
+quiet: true
+compact: true

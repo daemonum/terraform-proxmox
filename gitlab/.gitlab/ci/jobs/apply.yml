@@ -1,0 +1,5 @@
+.tofu-apply:
+  extends: .tofu-base
+  stage: apply
+  script:
+    - tofu apply -auto-approve tfplan

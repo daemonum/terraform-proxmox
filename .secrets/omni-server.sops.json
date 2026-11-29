@@ -1,0 +1,15 @@
+{
+	"omni_server_ip_address": "ENC[AES256_GCM,data:w0VAeZ+VL91F/Sg=,iv:nshLzx2BYZRHoq6bxtp/jBpbBrZLVv66eKS5p93oukE=,tag:seEdZGk7uLSKLeZIKYCplQ==,type:str]",
+	"sops": {
+		"age": [
+			{
+				"enc": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBidEl1bVgzRFIrdFZYM1lD\nZCtNbWovNEF5YWg0TCtzUkNCNk1GaXFZeUJrClpaTFBXSlNTa0JhMWppZExtd2ln\nOWI1eEN0aFd5MXk3OHpjTjhQR0VPOHMKLS0tIEt0bGJHbmhSQUpZK0wvYmJjSG12\nQVEwLy9YZzdxQTZuakhIRWdaVFluZ1EKaUowdN5aPtkhlpngKaHyVyMCquL8QJVn\newbK3U9S4MohB5FYE4w4OSAIGc4r1M21zP2+j/GiG/bL+TqzMarkdw==\n-----END AGE ENCRYPTED FILE-----\n",
+				"recipient": "age1jjyas0vjx5fjw9septhq37ptys42a0d3ddhasnrsfmsfhksjcyhsvhnrde"
+			}
+		],
+		"lastmodified": "2026-09-03T04:29:47Z",
+		"mac": "ENC[AES256_GCM,data:LynXT4FqRQWqOqlLyJW9Kvozt8FBApoyuyLvHY1R+loycD9ieckyx4m+DsuS67Ge2OApBhe9SJIOEFENJ1LvXx9z6EJaHzYPwjFJ9A1iGAPh8NsoVOo/o67k/BkZqiW7g+8iV1pZFF+LSaqZVNHUAtYanRGNIbcIFJTtt8OCJT0=,iv:g0a3elZryEPsltPBYy+PUGa7ofuokSBt0sFKFjbZfn8=,tag:L7y8GVbcCy70tVYsHDODaQ==,type:str]",
+		"unencrypted_suffix": "_unencrypted",
+		"version": "3.13.3"
+	}
+}

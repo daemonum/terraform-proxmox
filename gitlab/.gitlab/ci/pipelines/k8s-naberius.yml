@@ -1,0 +1,256 @@
+spec:
+  inputs:
+    action:
+      default: deploy
+      options:
+        - deploy
+        - destroy
+        - drift
+      description: "Operation to perform"
+---
+
+include:
+  - local: gitlab/.gitlab/ci/common.yml
+  - local: gitlab/.gitlab/ci/jobs/validate.yml
+  - local: gitlab/.gitlab/ci/jobs/plan.yml
+  - local: gitlab/.gitlab/ci/jobs/destroy.yml
+  - local: gitlab/.gitlab/ci/jobs/drift.yml
+
+workflow:
+  rules:
+    - if: '$SOURCE == "merge_request_event"'
+      variables:
+        MODE: "plan"
+    - if: '$SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      variables:
+        MODE: "apply"
+    - if: '$SOURCE == "web" && "$[[ inputs.action ]]" == "destroy"'
+      variables:
+        MODE: "destroy"
+    - if: '$SOURCE == "web" && "$[[ inputs.action ]]" == "drift"'
+      variables:
+        MODE: "drift"
+    - if: '$SOURCE == "web"'
+      variables:
+        MODE: "apply"
+    - if: '$SOURCE == "schedule"'
+      variables:
+        MODE: "drift"
+    - when: never
+
+stages:
+  - inputs
+  - validate
+  - apply-plan
+  - execute
+  - destroy-plan
+  - destroy
+  - drift
+
+variables:
+  TF_WORKDIR: ${CI_PROJECT_DIR}/instances/k8s-naberius
+  TF_ARTIFACT_PATH: instances/k8s-naberius
+  OMNI_SSH_TARGET: daemonum@omni-server.local.daemonum.net
+  OMNI_SCHEMATIC_IDS_FILE: /opt/omni/schematics/ids.json
+
+.rules-inputs:
+  rules:
+    - if: '$MODE == "plan" || $MODE == "apply" || $MODE == "destroy" || $MODE == "drift"'
+
+.rules-validate:
+  rules:
+    - if: '$MODE == "plan" || $MODE == "apply" || $MODE == "destroy"'
+
+.rules-plan:
+  rules:
+    - if: '$MODE == "plan" || $MODE == "apply"'
+
+.rules-execute:
+  rules:
+    - if: '$MODE == "apply"'
+
+.rules-destroy:
+  rules:
+    - if: '$MODE == "destroy"'
+
+.rules-destroy-manual:
+  rules:
+    - if: '$MODE == "destroy"'
+      when: manual
+      allow_failure: false
+
+.rules-drift:
+  rules:
+    - if: '$MODE == "drift"'
+
+# Fetch the schematic IDs that Omni generated.
+fetch:schematics:k8s-naberius:
+  stage: inputs
+  extends:
+    - .rules-inputs
+  before_script:
+    - install -d -m 700 "${CI_PROJECT_DIR}/.ci-secrets"
+    - umask 077
+    - |
+      sops \
+        --decrypt \
+        --extract '["ssh_servers_private_key"]' \
+        --output-type binary \
+        .secrets/ci.sops.json \
+        > "${CI_PROJECT_DIR}/.ci-secrets/servers"
+    - chmod 600 "${CI_PROJECT_DIR}/.ci-secrets/servers"
+    - ssh-keygen -y -f "${CI_PROJECT_DIR}/.ci-secrets/servers" >/dev/null
+  script:
+    - install -d -m 700 "${TF_WORKDIR}/.runtime"
+    - |
+      ssh \
+        -o BatchMode=yes \
+        -o IdentitiesOnly=yes \
+        -i "${CI_PROJECT_DIR}/.ci-secrets/servers" \
+        "${OMNI_SSH_TARGET}" \
+        "sudo -n cat '${OMNI_SCHEMATIC_IDS_FILE}'" \
+        > "${TF_WORKDIR}/.runtime/omni-schematic-ids.json"
+    - test -s "${TF_WORKDIR}/.runtime/omni-schematic-ids.json"
+  artifacts:
+    paths:
+      - instances/k8s-naberius/.runtime/omni-schematic-ids.json
+    expire_in: 1 day
+
+validate:k8s-naberius:
+  extends:
+    - .tofu-validate
+    - .rules-validate
+  needs:
+    - job: fetch:schematics:k8s-naberius
+      artifacts: true
+
+# Exit 0 generates a no-op pipeline. Exit 2 generates a manual apply.
+plan:apply:k8s-naberius:
+  extends:
+    - .tofu-base
+    - .rules-plan
+  stage: apply-plan
+  needs:
+    - validate:k8s-naberius
+    - job: fetch:schematics:k8s-naberius
+      artifacts: true
+  script:
+    - |
+      set +e
+      tofu plan -detailed-exitcode -out=tfplan
+      PLAN_EXIT_CODE=$?
+      set -e
+
+      if [[ "$PLAN_EXIT_CODE" -eq 1 ]]; then
+        echo "OpenTofu plan failed."
+        exit 1
+      fi
+
+      tofu show -json tfplan > tfplan.json
+
+      if [[ "$PLAN_EXIT_CODE" -eq 0 ]]; then
+        echo "No infrastructure changes detected; apply will be skipped."
+
+        cat > "${CI_PROJECT_DIR}/k8s-naberius-execution.yml" <<'YAML'
+      stages:
+        - complete
+
+      no-changes:k8s-naberius:
+        stage: complete
+        tags:
+          - daemonum
+        script:
+          - echo "No infrastructure changes; apply skipped."
+      YAML
+        exit 0
+      fi
+
+      echo "Infrastructure changes detected; manual approval is required."
+
+      cat > "${CI_PROJECT_DIR}/k8s-naberius-execution.yml" <<YAML
+      stages:
+        - apply
+
+      default:
+        tags:
+          - daemonum
+
+      variables:
+        TF_IN_AUTOMATION: "true"
+        TF_INPUT: "false"
+        SOPS_AGE_KEY_FILE: /home/gitlab-runner/.config/sops/age/keys.txt
+
+      apply:k8s-naberius:
+        stage: apply
+        when: manual
+        allow_failure: false
+        resource_group: k8s-naberius
+        needs:
+          - pipeline: "$CI_PIPELINE_ID"
+            job: plan:apply:k8s-naberius
+        script:
+          - cd "\${CI_PROJECT_DIR}/instances/k8s-naberius"
+          - export TF_HTTP_USERNAME=gitlab-ci-token
+          - export TF_HTTP_PASSWORD="\${CI_JOB_TOKEN}"
+          - tofu init
+          - tofu apply -auto-approve tfplan
+      YAML
+  artifacts:
+    paths:
+      - instances/k8s-naberius/.runtime/omni-schematic-ids.json
+      - instances/k8s-naberius/tfplan
+      - instances/k8s-naberius/tfplan.json
+      - k8s-naberius-execution.yml
+    reports:
+      terraform: instances/k8s-naberius/tfplan.json
+    expire_in: 1 day
+
+execute:k8s-naberius:
+  extends:
+    - .rules-execute
+  stage: execute
+  needs:
+    - job: plan:apply:k8s-naberius
+      artifacts: true
+  trigger:
+    include:
+      - artifact: k8s-naberius-execution.yml
+        job: plan:apply:k8s-naberius
+    strategy: mirror
+
+plan:destroy:k8s-naberius:
+  extends:
+    - .tofu-destroy-plan
+    - .rules-destroy
+  stage: destroy-plan
+  resource_group: k8s-naberius
+  needs:
+    - validate:k8s-naberius
+    - job: fetch:schematics:k8s-naberius
+      artifacts: true
+  artifacts:
+    paths:
+      - instances/k8s-naberius/.runtime/omni-schematic-ids.json
+      - instances/k8s-naberius/destroy.tfplan
+      - instances/k8s-naberius/destroy.tfplan.json
+    reports:
+      terraform: instances/k8s-naberius/destroy.tfplan.json
+    expire_in: 1 hour
+
+destroy:k8s-naberius:
+  extends:
+    - .tofu-destroy
+    - .rules-destroy-manual
+  stage: destroy
+  resource_group: k8s-naberius
+  needs:
+    - job: plan:destroy:k8s-naberius
+      artifacts: true
+
+drift:k8s-naberius:
+  extends:
+    - .tofu-drift
+    - .rules-drift
+  needs:
+    - job: fetch:schematics:k8s-naberius
+      artifacts: true

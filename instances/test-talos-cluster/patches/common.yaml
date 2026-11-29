@@ -1,0 +1,10 @@
+machine:
+  install:
+    diskSelector:
+      busPath: /dev/vda
+  time:
+    servers:
+      - time.cloudflare.com
+  kubelet:
+    extraArgs:
+      rotate-server-certificates: "true"

@@ -1,0 +1,27 @@
+.tofu-apply-plan:
+  extends: .tofu-base
+  stage: apply-plan
+  script:
+    - tofu plan -out=tfplan
+    - tofu show -json tfplan > tfplan.json
+  artifacts:
+    paths:
+      - ${TF_ARTIFACT_PATH}/tfplan
+      - ${TF_ARTIFACT_PATH}/tfplan.json
+    reports:
+      terraform: ${TF_ARTIFACT_PATH}/tfplan.json
+    expire_in: 1 day
+
+.tofu-destroy-plan:
+  extends: .tofu-base
+  stage: destroy-plan
+  script:
+    - tofu plan -destroy -out=destroy.tfplan
+    - tofu show -json destroy.tfplan > destroy.tfplan.json
+  artifacts:
+    paths:
+      - ${TF_ARTIFACT_PATH}/destroy.tfplan
+      - ${TF_ARTIFACT_PATH}/destroy.tfplan.json
+    reports:
+      terraform: ${TF_ARTIFACT_PATH}/destroy.tfplan.json
+    expire_in: 1 hour

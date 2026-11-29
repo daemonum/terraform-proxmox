@@ -1,0 +1,6 @@
+.tofu-validate:
+  extends: .tofu-base
+  stage: validate
+  script:
+    - tofu fmt -check -recursive
+    - tofu validate

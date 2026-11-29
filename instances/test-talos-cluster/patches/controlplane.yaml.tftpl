@@ -1,0 +1,13 @@
+machine:
+  network:
+    interfaces:
+      - deviceSelector:
+          busPath: "0*"
+        dhcp: false
+        vip:
+          ip: ${vip}
+cluster:
+  apiServer:
+    certSANs:
+      - ${vip}
+  allowSchedulingOnControlPlanes: false

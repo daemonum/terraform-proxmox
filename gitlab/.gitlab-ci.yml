@@ -1,0 +1,98 @@
+spec:
+  inputs:
+    action:
+      default: deploy
+      options:
+        - deploy
+        - destroy
+        - drift
+      description: "Operation to perform"
+
+    target:
+      default: all
+      options:
+        - omni-server
+        - k8s-naberius
+        - all
+      description: "Infrastructure instance to target"
+---
+stages:
+  - orchestration
+
+omni-server:
+  stage: orchestration
+  variables:
+    SOURCE: $CI_PIPELINE_SOURCE
+  trigger:
+    include:
+      - local: gitlab/.gitlab/ci/pipelines/omni-server.yml
+        inputs:
+          action: $[[ inputs.action ]]
+    strategy: mirror
+  rules:
+    - if: >-
+        $CI_PIPELINE_SOURCE == "web"
+        && "$[[ inputs.target ]]" == "omni-server"
+      when: always
+
+    - if: >-
+        $CI_PIPELINE_SOURCE == "web"
+        && "$[[ inputs.target ]]" == "all"
+        && "$[[ inputs.action ]]" != "destroy"
+      when: always
+
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: always
+
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - instances/omni-server/**/*
+        - modules/**/*
+      when: always
+
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - instances/omni-server/**/*
+        - modules/**/*
+      when: always
+
+    - when: never
+
+k8s-naberius:
+  stage: orchestration
+  variables:
+    SOURCE: $CI_PIPELINE_SOURCE
+  trigger:
+    include:
+      - local: gitlab/.gitlab/ci/pipelines/k8s-naberius.yml
+        inputs:
+          action: $[[ inputs.action ]]
+    strategy: mirror
+  rules:
+    - if: >-
+        $CI_PIPELINE_SOURCE == "web"
+        && "$[[ inputs.target ]]" == "k8s-naberius"
+      when: always
+
+    - if: >-
+        $CI_PIPELINE_SOURCE == "web"
+        && "$[[ inputs.target ]]" == "all"
+        && "$[[ inputs.action ]]" != "destroy"
+      when: always
+
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: always
+
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - instances/k8s-naberius/**/*
+        - modules/**/*
+      when: always
+
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - instances/k8s-naberius/**/*
+        - modules/**/*
+      when: always
+
+    - when: never
