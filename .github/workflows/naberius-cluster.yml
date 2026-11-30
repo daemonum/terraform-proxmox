@@ -22,8 +22,12 @@ on:
           - destroy
         default: deploy
       confirm_destroy:
-        description: For destroy, enter DESTROY-NABERIUS
+        description: Type DESTROY-NABERIUS to destroy this infrastructure
         required: false
+        type: string
+      expected_confirmation:
+        description: Expected confirmation text
+        required: true
         type: string
 
 permissions:
@@ -78,8 +82,8 @@ jobs:
     uses: ./.github/workflows/job-destroy.yml
     with:
       tofu_directory: instances/naberius-cluster
-      instance_name: NABERIUS
       confirm_destroy: ${{ inputs.confirm_destroy }}
+      expected_confirmation: DESTROY-NABERIUS
     secrets:
       SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}

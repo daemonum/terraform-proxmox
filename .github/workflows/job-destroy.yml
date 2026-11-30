@@ -3,8 +3,13 @@ name: Destroy Naberius
 on:
   workflow_call:
     inputs:
-      confirm-destroy:
-        description: Must be DESTROY-NABERIUS
+      tofu_directory:
+        required: true
+        type: string
+      confirm_destroy:
+        required: true
+        type: string
+      expected_confirmation:
         required: true
         type: string
     secrets:
@@ -25,7 +30,7 @@ permissions:
 jobs:
   destroy:
     name: Destroy Naberius infrastructure
-    if: ${{ inputs.confirm-destroy == 'DESTROY-NABERIUS' }}
+    if: ${{ inputs.confirm_destroy == inputs.expected_confirmation }}
     runs-on: [self-hosted, Linux, X64]
     environment: production
 
@@ -44,10 +49,10 @@ jobs:
         uses: ./.github/actions/tofu-setup
 
       - name: Initialize backend and providers
-        run: tofu -chdir=instances/naberius-cluster init -input=false
+        run: tofu -chdir="${{ inputs.tofu_directory }}" init -input=false
 
       - name: Create destroy plan
-        run: tofu -chdir=instances/naberius-cluster plan -destroy -input=false -no-color -out=tfplan
+        run: tofu -chdir="${{ inputs.tofu_directory }}" plan -destroy -input=false -no-color -out=tfplan
 
       - name: Apply destroy plan
-        run: tofu -chdir=instances/naberius-cluster apply -input=false tfplan
+        run: tofu -chdir="${{ inputs.tofu_directory }}" apply -input=false tfplan
