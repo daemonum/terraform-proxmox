@@ -1,8 +1,14 @@
 locals {
-  game_node = [{ target_node = "pve-05", vm_id = 1901, hostname_suffix = "" }]
+  node = [{ target_node = "pazuzu", vm_id = 1901, hostname_suffix = "" }]
 
-  game_settings = {
-    hostname_prefix = "game"
+  nodes = [{
+    target_node     = "bael"
+    vm_id           = 1901
+    hostname_suffix = "01"
+    }
+  ]
+  settings = {
+    hostname_prefix = "game-client-"
     description     = "Archlinux Gaming VM"
     tags            = ["game", "prod", "steam"]
 

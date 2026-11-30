@@ -7,14 +7,21 @@ terraform {
       source  = "bpg/proxmox"
       version = "=0.109.0"
     }
-
-  backend "http" {
-    address        = "https://gitlab.com/api/v4/projects/67072965/terraform/state/prod-game"
-    lock_address   = "https://gitlab.com/api/v4/projects/67072965/terraform/state/prod-game/lock"
-    unlock_address = "https://gitlab.com/api/v4/projects/67072965/terraform/state/prod-game/lock"
-    lock_method    = "POST"
-    unlock_method  = "DELETE"
-    retry_wait_min = 5
   }
+  backend "s3" {
+    bucket = "terraform-states"
+    key    = "game-client/terraform.tfstate"
+    region = "us-east-1"
+
+    endpoints = {
+      s3 = "http://unraid.local.daemonum.net:9000"
+    }
+
+    use_path_style              = true
+    use_lockfile                = true
+    skip_credentials_validation = true
+    skip_region_validation      = true
+    skip_metadata_api_check     = true
+    skip_requesting_account_id  = true
   }
 }

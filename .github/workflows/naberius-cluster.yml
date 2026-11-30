@@ -1,0 +1,86 @@
+name: Naberius cluster
+
+on:
+  pull_request:
+    branches: [main]
+
+  push:
+    branches: [main]
+
+  schedule:
+    - cron: "0 9 * * 1"
+
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operation to run
+        required: true
+        type: choice
+        options:
+          - deploy
+          - drift
+          - destroy
+        default: deploy
+      confirm_destroy:
+        description: For destroy, enter DESTROY-NABERIUS
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  pr:
+    name: Validate pull request
+    if: ${{ github.event_name == 'pull_request' }}
+    uses: ./.github/workflows/job-pr.yml
+
+  deploy:
+    name: Deploy Naberius
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'deploy') }}
+    uses: ./.github/workflows/job-deploy.yml
+    with:
+      tofu_directory: instances/naberius-cluster
+    secrets:
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+  drift:
+    name: Check Naberius drift
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'drift') }}
+    uses: ./.github/workflows/job-drift.yml
+    with:
+      tofu_directory: instances/naberius-cluster
+    secrets:
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+  destroy_confirmation:
+    name: Validate destroy confirmation
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'destroy' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the exact confirmation text
+        env:
+          CONFIRM_DESTROY: ${{ inputs.confirm_destroy }}
+        run: |
+          if [ "$CONFIRM_DESTROY" != "DESTROY-NABERIUS" ]; then
+            echo "::error::To destroy Naberius, enter DESTROY-NABERIUS."
+            exit 1
+          fi
+
+  destroy:
+    name: Destroy Naberius
+    needs: destroy_confirmation
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'destroy' && inputs.confirm_destroy == 'DESTROY-NABERIUS' }}
+    uses: ./.github/workflows/job-destroy.yml
+    with:
+      tofu_directory: instances/naberius-cluster
+      instance_name: NABERIUS
+      confirm_destroy: ${{ inputs.confirm_destroy }}
+    secrets:
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

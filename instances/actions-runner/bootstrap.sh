@@ -39,8 +39,6 @@ ansible-playbook \
   -u root \
   -i inventories/hosts.ini \
   -e "ansible_host=${ACTIONS_RUNNER_IP_ADDRESS}" \
-  -e "actions_runner_token=${ACTIONS_RUNNER_TOKEN}" \
-  -e "actions_runner_url=${ACTIONS_RUNNER_URL}" \
   -e "sops_age_key=${SOPS_AGE_KEY}" \
   playbooks/actions_runner/deploy.yml
 

@@ -1,5 +1,5 @@
-module "game" {
+module "game-client" {
   source   = "../../modules/proxmox-vm"
-  settings = local.game_settings
-  nodes    = local.game_node
+  settings = local.settings
+  nodes    = local.nodes
 }

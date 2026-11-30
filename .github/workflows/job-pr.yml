@@ -1,0 +1,28 @@
+name: OpenTofu PR checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Format and validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up OpenTofu
+        uses: ./.github/actions/tofu-setup
+
+      - name: Check Terraform formatting
+        run: tofu fmt -check -recursive
+
+      - name: Initialize providers without the backend
+        run: tofu -chdir=instances/naberius-cluster init -backend=false -input=false
+
+      - name: Validate Naberius configuration
+        run: tofu -chdir=instances/naberius-cluster validate -no-color

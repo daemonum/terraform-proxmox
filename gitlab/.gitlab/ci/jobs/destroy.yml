@@ -1,5 +1,0 @@
-.tofu-destroy:
-  extends: .tofu-base
-  stage: destroy
-  script:
-    - tofu apply -auto-approve destroy.tfplan

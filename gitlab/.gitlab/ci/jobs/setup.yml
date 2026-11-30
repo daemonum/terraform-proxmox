@@ -1,6 +1,0 @@
-.ansible-setup:
-  stage: setup
-  trigger:
-    project: daemonum/platform-ansible
-    branch: main
-    strategy: mirror
