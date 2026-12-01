@@ -79,13 +79,12 @@ jobs:
 
   destroy:
     name: Destroy Naberius
-    needs: destroy_confirmation
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'destroy' && inputs.confirm_destroy == 'DESTROY-NABERIUS' }}
     uses: ./.github/workflows/job-destroy.yml
     with:
       tofu_directory: instances/naberius-cluster
       confirm_destroy: ${{ inputs.confirm_destroy }}
       expected_confirmation: DESTROY-NABERIUS
+      concurrency_group: naberius-production-state
     secrets:
       SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
