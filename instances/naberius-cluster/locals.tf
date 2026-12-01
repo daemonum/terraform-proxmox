@@ -94,12 +94,12 @@ locals {
     # }]
   })
 
-  talos_version      = data.sops_file.secrets.data["talos_version"]
-  kubernetes_version = data.sops_file.secrets.data["kubernetes_version"]
+  talos_version          = data.sops_file.secrets.data["talos_version"]
+  kubernetes_version     = data.sops_file.secrets.data["kubernetes_version"]
   talos_schematic        = data.sops_file.secrets.data["talos_schematic"]
   talos_nvidia_schematic = data.sops_file.secrets.data["talos_nvidia_schematic"]
-  kubernetes_api_vip = data.sops_file.secrets.data["kubernetes_api_vip"]
-  install_disk       = data.sops_file.secrets.data["install_disk"]
+  kubernetes_api_vip     = data.sops_file.secrets.data["kubernetes_api_vip"]
+  install_disk           = data.sops_file.secrets.data["install_disk"]
 
   talos_hosts = toset([
     for node in concat(local.control_nodes, local.worker_nodes) :
