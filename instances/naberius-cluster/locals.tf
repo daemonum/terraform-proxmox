@@ -46,7 +46,7 @@ locals {
     cpu_cores   = 4
     memory_mb   = 16384
     cdrom = {
-      file_id   = "local:iso/talos-metal-amd64.iso"
+      file_id   = "local:iso/talos-nocloud-amd64.iso"
       interface = "ide2"
     }
     network_ip_addr = [
@@ -65,7 +65,7 @@ locals {
     cpu_cores   = 8
     memory_mb   = 32768
     cdrom = {
-      file_id   = "local:iso/talos-metal-amd64.iso"
+      file_id   = "local:iso/talos-nocloud-amd64.iso"
       interface = "ide2"
     }
     network_ip_addr = [
@@ -85,7 +85,7 @@ locals {
     cpu_cores   = 4
     memory_mb   = 16384
     cdrom = {
-      file_id   = "local:iso/talos-nvidia-metal-amd64.iso"
+      file_id   = "local:iso/talos-nvidia-nocloud-amd64.iso"
       interface = "ide2"
     }
     network_ip_addr = [
@@ -118,7 +118,7 @@ locals {
       address         = local.control_settings.network_ip_addr[index]
       hostname        = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
       machine_type    = "controlplane"
-      installer_image = "factory.talos.dev/metal-installer/${local.talos_schematic}:${local.talos_version}"
+      installer_image = "factory.talos.dev/nocloud-installer/${local.talos_schematic}:${local.talos_version}"
     }
   }
 
@@ -129,7 +129,7 @@ locals {
       address         = local.worker_settings.network_ip_addr[index]
       hostname        = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
       machine_type    = "worker"
-      installer_image = "factory.talos.dev/metal-installer/${local.talos_schematic}:${local.talos_version}"
+      installer_image = "factory.talos.dev/nocloud-installer/${local.talos_schematic}:${local.talos_version}"
     }
   }
 
@@ -140,7 +140,7 @@ locals {
       address         = local.worker_gpu_settings.network_ip_addr[index]
       hostname        = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
       machine_type    = "worker"
-      installer_image = "factory.talos.dev/metal-installer/${local.talos_nvidia_schematic}:${local.talos_version}"
+      installer_image = "factory.talos.dev/nocloud-installer/${local.talos_nvidia_schematic}:${local.talos_version}"
     }
   }
 
