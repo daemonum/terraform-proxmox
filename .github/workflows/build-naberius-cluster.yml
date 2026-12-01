@@ -1,0 +1,220 @@
+name: Build - naberius-cluster
+
+on:
+  pull_request:
+    branches: [main]
+
+  push:
+    branches: [main]
+
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operation to run
+        required: true
+        type: choice
+        options:
+          - plan
+          - deploy
+          - destroy
+        default: plan
+
+      confirm_destroy:
+        description: Type DESTROY-NABERIUS to destroy this infrastructure
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('naberius-pr-{0}', github.event.pull_request.number) || 'naberius-production-state' }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Format and validate
+    runs-on: ubuntu-latest
+
+    env:
+      TOFU_DIRECTORY: instances/naberius-cluster
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        
+      - name: Set up TFLint
+        uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: v0.64.0
+
+      - name: Run TFLint
+        working-directory: ${{ env.TOFU_DIRECTORY }}
+        run: tflint --config="$GITHUB_WORKSPACE/.tflint.hcl" --format=compact
+
+      - name: Set up OpenTofu
+        uses: ./.github/actions/tofu-setup
+
+      - name: Check OpenTofu formatting
+        run: tofu -chdir="$TOFU_DIRECTORY" fmt -check -recursive
+
+      - name: Initialize providers without the backend
+        run: tofu -chdir="$TOFU_DIRECTORY" init -backend=false -input=false
+
+      - name: Validate OpenTofu configuration
+        run: tofu -chdir="$TOFU_DIRECTORY" validate -no-color
+
+  plan:
+    name: Plan Naberius changes
+    needs: validate
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.operation == 'plan' || (github.ref == 'refs/heads/main' && inputs.operation == 'deploy'))) }}
+    runs-on: [self-hosted, Linux, X64]
+
+    env:
+      TOFU_DIRECTORY: instances/naberius-cluster
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up OpenTofu
+        uses: ./.github/actions/tofu-setup
+
+      - name: Initialize backend and providers
+        run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
+
+      - name: Create and display plan
+        run: tofu -chdir="$TOFU_DIRECTORY" plan -input=false -no-color -out=tfplan
+
+      - name: Upload plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: naberius-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: instances/naberius-cluster/tfplan
+          retention-days: 1
+
+  apply:
+    name: Apply Naberius changes
+    needs: plan
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'deploy') }}
+    runs-on: [self-hosted, Linux, X64]
+    environment: production
+
+    env:
+      TOFU_DIRECTORY: instances/naberius-cluster
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up OpenTofu
+        uses: ./.github/actions/tofu-setup
+
+      - name: Initialize backend and providers
+        run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
+
+      - name: Download plan
+        uses: actions/download-artifact@v4
+        with:
+          name: naberius-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: instances/naberius-cluster
+
+      - name: Apply reviewed plan
+        run: tofu -chdir="$TOFU_DIRECTORY" apply -input=false tfplan
+
+  destroy_confirmation:
+    name: Validate destroy confirmation
+    needs: validate
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'destroy' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require the exact confirmation text
+        shell: bash
+        env:
+          CONFIRM_DESTROY: ${{ inputs.confirm_destroy }}
+        run: |
+          if [[ "$CONFIRM_DESTROY" != "DESTROY-NABERIUS" ]]; then
+            echo "::error::To destroy Naberius, enter DESTROY-NABERIUS."
+            exit 1
+          fi
+
+          echo "Destroy confirmation accepted."
+
+  destroy_plan:
+    name: Create Naberius destroy plan
+    needs: destroy_confirmation
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'destroy' }}
+    runs-on: [self-hosted, Linux, X64]
+
+    env:
+      TOFU_DIRECTORY: instances/naberius-cluster
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up OpenTofu
+        uses: ./.github/actions/tofu-setup
+
+      - name: Initialize backend and providers
+        run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
+
+      - name: Create destroy plan
+        run: tofu -chdir="$TOFU_DIRECTORY" plan -destroy -input=false -no-color -out=tfplan
+
+      - name: Upload destroy plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: naberius-destroy-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: instances/naberius-cluster/tfplan
+          retention-days: 1
+
+  destroy_apply:
+    name: Apply Naberius destroy plan
+    needs: destroy_plan
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'destroy' }}
+    runs-on: [self-hosted, Linux, X64]
+    environment: production
+
+    env:
+      TOFU_DIRECTORY: instances/naberius-cluster
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up OpenTofu
+        uses: ./.github/actions/tofu-setup
+
+      - name: Initialize backend and providers
+        run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
+
+      - name: Download destroy plan
+        uses: actions/download-artifact@v4
+        with:
+          name: naberius-destroy-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: instances/naberius-cluster
+
+      - name: Apply destroy plan
+        run: tofu -chdir="$TOFU_DIRECTORY" apply -input=false tfplan
