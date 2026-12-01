@@ -15,3 +15,7 @@ rule "terraform_documented_variables" {
 rule "terraform_documented_outputs" {
   enabled = true
 }
+
+rule "terraform_required_version" {
+  enabled = true
+}
