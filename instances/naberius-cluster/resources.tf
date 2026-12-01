@@ -1,5 +1,5 @@
 resource "proxmox_virtual_environment_download_file" "talos_iso" {
-  for_each     = local.talos_hosts
+  for_each = local.talos_hosts
   content_type = "iso"
   datastore_id = "local"
   node_name    = each.key
@@ -7,8 +7,8 @@ resource "proxmox_virtual_environment_download_file" "talos_iso" {
   url = "https://factory.talos.dev/image/${local.talos_schematic}/${local.talos_version}/metal-amd64.iso"
 }
 
-resource "proxmox_virtual_environment_download_file" "talos_nvidia_iso" {
-  for_each     = local.talos_hosts_gpu
+resource "proxmox_virtual_environment_download_file" "talos_nvidia_iso" { 
+  for_each = local.talos_hosts_gpu
   content_type = "iso"
   datastore_id = "local"
   node_name    = each.key
