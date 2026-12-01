@@ -15,6 +15,16 @@ locals {
     { target_node = "paimon", vm_id = 1114, hostname_suffix = "wk-04" },
   ]
 
+  talos_hosts = toset([
+    for node in concat(local.control_nodes, local.worker_nodes) :
+    node.target_node
+  ])
+
+  talos_hosts_gpu = toset([
+    for node in local.worker_gpu_nodes :
+    node.target_node
+  ])
+
   base_settings = {
     hostname_prefix = "naberius-"
     network_gateway = data.sops_file.secrets.data["network_gateway"]
@@ -36,7 +46,7 @@ locals {
     cpu_cores   = 4
     memory_mb   = 16384
     cdrom = {
-      file_id   = proxmox_virtual_environment_download_file.talos_iso[each.value.target_node].id
+      file_id   = "local:iso/talos-metal-amd64.iso"
       interface = "ide2"
     }
     network_ip_addr = [
@@ -55,7 +65,7 @@ locals {
     cpu_cores   = 8
     memory_mb   = 32768
     cdrom = {
-      file_id   = proxmox_virtual_environment_download_file.talos_iso[each.value.target_node].id
+      file_id   = "local:iso/talos-metal-amd64.iso"
       interface = "ide2"
     }
     network_ip_addr = [
@@ -75,7 +85,7 @@ locals {
     cpu_cores   = 4
     memory_mb   = 16384
     cdrom = {
-      file_id   = proxmox_virtual_environment_download_file.talos_nvidia_iso[each.value.target_node].id
+      file_id   = "local:iso/talos-nvidia-metal-amd64.iso"
       interface = "ide2"
     }
     network_ip_addr = [
@@ -100,16 +110,6 @@ locals {
   talos_nvidia_schematic = data.sops_file.secrets.data["talos_nvidia_schematic"]
   kubernetes_api_vip     = data.sops_file.secrets.data["kubernetes_api_vip"]
   install_disk           = data.sops_file.secrets.data["install_disk"]
-
-  talos_hosts = toset([
-    for node in concat(local.control_nodes, local.worker_nodes) :
-    node.target_node
-  ])
-
-  talos_hosts_gpu = toset([
-    for node in local.worker_gpu_nodes :
-    node.target_node
-  ])
 
   control_talos_config = {
     for index, node in local.control_nodes :
