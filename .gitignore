@@ -1,0 +1,47 @@
+# Local development files
+**/.vscode
+**/.DS_Store
+*.swp
+**/.runtime/
+
+
+# Terraform working directories
+**/.terraform/
+
+# Terraform state — never commit; state lives in the S3 backend
+*.tfstate
+*.tfstate.*
+
+# Terraform variable files — values come from Vault, not from disk
+*.tfvars
+*.tfvars.json
+
+# Terraform plan artifacts
+# Note: the bare "tfplan" entry matters. Plans are written with
+# `-out=tfplan`, which produces a file with no extension, so "*.tfplan"
+# alone does not match it.
+tfplan
+*.tfplan
+tfplan.json
+*.tfplan.json
+
+# Terraform override files (local-only escape hatches)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI configuration — may contain credentials
+.terraformrc
+terraform.rc
+
+# Backend configuration files
+*.tfbackend
+
+# Crash logs
+crash.log
+crash.*.log
+
+# NOTE: .terraform.lock.hcl is intentionally NOT ignored.
+# The dependency lock file must be committed so that CI and every
+# developer resolve identical provider versions and checksums.

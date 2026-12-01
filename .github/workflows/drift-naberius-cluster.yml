@@ -1,0 +1,57 @@
+name: Drift - naberius-cluster
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: naberius-production-state
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    name: Check Naberius for drift
+    runs-on: [self-hosted, Linux, X64]
+
+    env:
+      TOFU_DIRECTORY: instances/naberius-cluster
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up OpenTofu
+        uses: ./.github/actions/tofu-setup
+
+      - name: Initialize backend and providers
+        run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
+
+      - name: Check for drift
+        shell: bash
+        run: |
+          set +e
+          tofu -chdir="$TOFU_DIRECTORY" plan \
+            -input=false \
+            -no-color \
+            -detailed-exitcode
+          result=$?
+          set -e
+
+          if [ "$result" -eq 0 ]; then
+            echo "No drift detected."
+          elif [ "$result" -eq 2 ]; then
+            echo "Drift detected."
+            exit 1
+          else
+            exit "$result"
+          fi

@@ -1,0 +1,17 @@
+name: Set up OpenTofu
+description: Install the OpenTofu CLI used by this repository
+
+inputs:
+  tofu-version:
+    description: OpenTofu version to install
+    required: false
+    default: "1.12.1"
+
+runs:
+  using: composite
+  steps:
+    - name: Install OpenTofu
+      uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+      with:
+        tofu_version: ${{ inputs.tofu-version }}
+        tofu_wrapper: false
