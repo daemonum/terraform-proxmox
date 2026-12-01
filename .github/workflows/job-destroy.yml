@@ -57,9 +57,45 @@ jobs:
 
           echo "Destroy confirmation accepted."
 
-  destroy:
-    name: Plan and destroy infrastructure
+  destroy_plan:
+    name: Create destroy plan
     needs: destroy_confirmation
+    runs-on: [self-hosted, Linux, X64]
+
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      TOFU_DIRECTORY: ${{ inputs.tofu_directory }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
+        with:
+          tofu_version: "1.12.1"
+          tofu_wrapper: false
+
+      - name: Initialize backend and providers
+        run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
+
+      - name: Create destroy plan
+        run: tofu -chdir="$TOFU_DIRECTORY" plan -destroy -input=false -no-color -out=tfplan
+
+      - name: Upload destroy plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: naberius-destroy-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ inputs.tofu_directory }}/tfplan
+          retention-days: 1
+
+  destroy_apply:
+    name: Apply destroy plan
+    needs: destroy_plan
     runs-on: [self-hosted, Linux, X64]
     environment: production
 
@@ -69,21 +105,26 @@ jobs:
       SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      TOFU_DIRECTORY: ${{ inputs.tofu_directory }}
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
 
       - name: Set up OpenTofu
-        uses: ./.github/actions/tofu-setup
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
+        with:
+          tofu_version: "1.12.1"
+          tofu_wrapper: false
 
       - name: Initialize backend and providers
-        run: tofu -chdir="${{ inputs.tofu_directory }}" init -input=false
+        run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
 
-      - name: Create destroy plan
-        run: >-
-          tofu -chdir="${{ inputs.tofu_directory }}"
-          plan -destroy -input=false -no-color -out=tfplan
+      - name: Download destroy plan
+        uses: actions/download-artifact@v4
+        with:
+          name: naberius-destroy-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ inputs.tofu_directory }}
 
       - name: Apply destroy plan
-        run: tofu -chdir="${{ inputs.tofu_directory }}" apply -input=false tfplan
+        run: tofu -chdir="$TOFU_DIRECTORY" apply -input=false tfplan

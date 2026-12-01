@@ -1,4 +1,4 @@
-name: Naberius cluster
+name: naberius-cluster
 
 on:
   pull_request:
@@ -35,7 +35,7 @@ permissions:
 
 jobs:
   pr:
-    name: Validate pull request
+    name: validate pull request
     if: ${{ github.event_name == 'pull_request' }}
     uses: ./.github/workflows/job-pr.yml
     with:
@@ -63,22 +63,9 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
-  destroy_confirmation:
-    name: Validate destroy confirmation
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'destroy' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require the exact confirmation text
-        env:
-          CONFIRM_DESTROY: ${{ inputs.confirm_destroy }}
-        run: |
-          if [ "$CONFIRM_DESTROY" != "DESTROY-NABERIUS" ]; then
-            echo "::error::To destroy Naberius, enter DESTROY-NABERIUS."
-            exit 1
-          fi
-
   destroy:
     name: Destroy Naberius
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'destroy' }}
     uses: ./.github/workflows/job-destroy.yml
     with:
       tofu_directory: instances/naberius-cluster
