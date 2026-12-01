@@ -36,7 +36,7 @@ locals {
     cpu_cores   = 4
     memory_mb   = 16384
     cdrom = {
-      file_id   = "local:iso/talos-metal-amd64.iso"
+      file_id   = proxmox_virtual_environment_download_file.talos_iso[each.value.target_node].id
       interface = "ide2"
     }
     network_ip_addr = [
@@ -55,7 +55,7 @@ locals {
     cpu_cores   = 8
     memory_mb   = 32768
     cdrom = {
-      file_id   = "local:iso/talos-metal-amd64.iso"
+      file_id   = proxmox_virtual_environment_download_file.talos_iso[each.value.target_node].id
       interface = "ide2"
     }
     network_ip_addr = [
@@ -75,7 +75,7 @@ locals {
     cpu_cores   = 4
     memory_mb   = 16384
     cdrom = {
-      file_id   = "local:iso/talos-nvidia-metal-amd64.iso"
+      file_id   = proxmox_virtual_environment_download_file.talos_nvidia_iso[each.value.target_node].id
       interface = "ide2"
     }
     network_ip_addr = [
