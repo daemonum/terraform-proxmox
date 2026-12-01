@@ -38,6 +38,8 @@ jobs:
     name: Validate pull request
     if: ${{ github.event_name == 'pull_request' }}
     uses: ./.github/workflows/job-pr.yml
+    with:
+      tofu_directory: instances/naberius-cluster
 
   deploy:
     name: Deploy Naberius

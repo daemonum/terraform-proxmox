@@ -1,17 +1,28 @@
-name: Destroy Naberius
+name: Destroy infrastructure
 
 on:
   workflow_call:
     inputs:
       tofu_directory:
+        description: Directory containing the OpenTofu configuration
         required: true
         type: string
+
       confirm_destroy:
+        description: Confirmation text entered by the user
         required: true
         type: string
+
       expected_confirmation:
+        description: Exact confirmation text required for this infrastructure
         required: true
         type: string
+
+      concurrency_group:
+        description: Concurrency group for this infrastructure's state
+        required: true
+        type: string
+
     secrets:
       SOPS_AGE_KEY:
         required: true
@@ -21,16 +32,34 @@ on:
         required: true
 
 concurrency:
-  group: naberius-production-state
+  group: ${{ inputs.concurrency_group }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  destroy_confirmation:
+    name: Validate destroy confirmation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require the exact confirmation text
+        shell: bash
+        env:
+          CONFIRM_DESTROY: ${{ inputs.confirm_destroy }}
+          EXPECTED_CONFIRMATION: ${{ inputs.expected_confirmation }}
+        run: |
+          if [[ "$CONFIRM_DESTROY" != "$EXPECTED_CONFIRMATION" ]]; then
+            echo "::error::Destroy cancelled. The confirmation text did not match."
+            exit 1
+          fi
+
+          echo "Destroy confirmation accepted."
+
   destroy:
-    name: Destroy Naberius infrastructure
-    if: ${{ inputs.confirm_destroy == inputs.expected_confirmation }}
+    name: Plan and destroy infrastructure
+    needs: destroy_confirmation
     runs-on: [self-hosted, Linux, X64]
     environment: production
 
@@ -52,7 +81,9 @@ jobs:
         run: tofu -chdir="${{ inputs.tofu_directory }}" init -input=false
 
       - name: Create destroy plan
-        run: tofu -chdir="${{ inputs.tofu_directory }}" plan -destroy -input=false -no-color -out=tfplan
+        run: >-
+          tofu -chdir="${{ inputs.tofu_directory }}"
+          plan -destroy -input=false -no-color -out=tfplan
 
       - name: Apply destroy plan
         run: tofu -chdir="${{ inputs.tofu_directory }}" apply -input=false tfplan
