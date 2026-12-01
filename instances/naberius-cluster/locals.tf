@@ -1,12 +1,12 @@
 locals {
   control_nodes = [
-    { target_node = "bael",   vm_id = 1101, hostname_suffix = "cp-01" },
+    { target_node = "bael", vm_id = 1101, hostname_suffix = "cp-01" },
     { target_node = "beleth", vm_id = 1102, hostname_suffix = "cp-02" },
     { target_node = "belial", vm_id = 1103, hostname_suffix = "cp-03" },
   ]
 
   worker_nodes = [
-    { target_node = "bael",   vm_id = 1111, hostname_suffix = "wk-01" },
+    { target_node = "bael", vm_id = 1111, hostname_suffix = "wk-01" },
     { target_node = "beleth", vm_id = 1112, hostname_suffix = "wk-02" },
     { target_node = "belial", vm_id = 1113, hostname_suffix = "wk-03" },
   ]
@@ -94,45 +94,45 @@ locals {
     # }]
   })
 
-  talos_version = data.sops_file.secrets.data["talos_version"]
+  talos_version      = data.sops_file.secrets.data["talos_version"]
   kubernetes_version = data.sops_file.secrets.data["kubernetes_version"]
 
   talos_schematic        = data.sops_file.secrets.data["talos_schematic"]
   talos_nvidia_schematic = data.sops_file.secrets.data["talos_nvidia_schematic"]
 
   kubernetes_api_vip = data.sops_file.secrets.data["kubernetes_api_vip"]
-  install_disk = data.sops_file.secrets.data["install_disk"]
+  install_disk       = data.sops_file.secrets.data["install_disk"]
 
-  control_talos_config = {  
+  control_talos_config = {
     for index, node in local.control_nodes :
     node.hostname_suffix => {
-      ip               = split("/", local.control_settings.network_ip_addr[index])[0]
-      address          = local.control_settings.network_ip_addr[index]
-      hostname         = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
-      machine_type     = "controlplane"
-      installer_image  = "factory.talos.dev/metal-installer/${local.talos_schematic}:${local.talos_version}"
+      ip              = split("/", local.control_settings.network_ip_addr[index])[0]
+      address         = local.control_settings.network_ip_addr[index]
+      hostname        = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
+      machine_type    = "controlplane"
+      installer_image = "factory.talos.dev/metal-installer/${local.talos_schematic}:${local.talos_version}"
     }
   }
 
   worker_talos_config = {
     for index, node in local.worker_nodes :
     node.hostname_suffix => {
-      ip               = split("/", local.worker_settings.network_ip_addr[index])[0]
-      address          = local.worker_settings.network_ip_addr[index]
-      hostname         = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
-      machine_type     = "worker"
-      installer_image  = "factory.talos.dev/metal-installer/${local.talos_schematic}:${local.talos_version}"
+      ip              = split("/", local.worker_settings.network_ip_addr[index])[0]
+      address         = local.worker_settings.network_ip_addr[index]
+      hostname        = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
+      machine_type    = "worker"
+      installer_image = "factory.talos.dev/metal-installer/${local.talos_schematic}:${local.talos_version}"
     }
   }
 
   worker_gpu_talos_config = {
     for index, node in local.worker_gpu_nodes :
     node.hostname_suffix => {
-      ip               = split("/", local.worker_gpu_settings.network_ip_addr[index])[0]
-      address          = local.worker_gpu_settings.network_ip_addr[index]
-      hostname         = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
-      machine_type     = "worker"
-      installer_image  = "factory.talos.dev/metal-installer/${local.talos_nvidia_schematic}:${local.talos_version}"
+      ip              = split("/", local.worker_gpu_settings.network_ip_addr[index])[0]
+      address         = local.worker_gpu_settings.network_ip_addr[index]
+      hostname        = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
+      machine_type    = "worker"
+      installer_image = "factory.talos.dev/metal-installer/${local.talos_nvidia_schematic}:${local.talos_version}"
     }
   }
 

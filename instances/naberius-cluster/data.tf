@@ -21,7 +21,7 @@ data "talos_machine_configuration" "node" {
         }
 
         network = {
-          hostname   = each.value.hostname
+          hostname = each.value.hostname
 
           interfaces = [
             merge(
