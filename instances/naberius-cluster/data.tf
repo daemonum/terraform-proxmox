@@ -14,15 +14,24 @@ data "talos_machine_configuration" "node" {
 
   config_patches = [
     yamlencode({
-      machine = {
-        install = {
-          disk  = local.install_disk
-          image = each.value.installer_image
+      apiVersion = "v1alpha1"
+      kind       = "UnattendedInstallConfig"
+
+      installer = {
+        image = each.value.installer_image
+      }
+
+      provisioning = {
+        diskSelector = {
+          match = "disk.dev_path == \"${local.install_disk}\""
         }
+        wipe = false
+      }
+    }),
 
+    yamlencode({
+      machine = {
         network = {
-          hostname = each.value.hostname
-
           interfaces = [
             merge(
               {
