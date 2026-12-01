@@ -12,6 +12,9 @@
 *.tfstate
 *.tfstate.*
 
+# Terraform lock file — do not ignore; this file is required for Terraform to function properly
+*.terraform.lock.hcl
+
 # Terraform variable files — values come from Vault, not from disk
 *.tfvars
 *.tfvars.json

@@ -41,7 +41,7 @@ locals {
     }
     network_ip_addr = [
       for index in range(length(local.control_nodes)) :
-      data.sops_file.secrets.data["control_ip_addresses.${index}"]
+      data.sops_file.secrets.data["control_ip_address.${index}"]
     ]
 
     disks = [
@@ -60,7 +60,7 @@ locals {
     }
     network_ip_addr = [
       for index in range(length(local.worker_nodes)) :
-      data.sops_file.secrets.data["worker_ip_addresses.${index}"]
+      data.sops_file.secrets.data["worker_ip_address.${index}"]
     ]
 
     disks = [
