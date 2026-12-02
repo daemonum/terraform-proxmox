@@ -25,6 +25,9 @@ locals {
     node.target_node
   ])
 
+  talos_schematic        = data.sops_file.secrets.data["talos_schematic"]
+  talos_nvidia_schematic = data.sops_file.secrets.data["talos_nvidia_schematic"]
+
   base_settings = {
     hostname_prefix = "naberius-"
     network_gateway = data.sops_file.secrets.data["network_gateway"]
@@ -104,49 +107,5 @@ locals {
     # }]
   })
 
-  talos_version          = data.sops_file.secrets.data["talos_version"]
-  kubernetes_version     = data.sops_file.secrets.data["kubernetes_version"]
-  talos_schematic        = data.sops_file.secrets.data["talos_schematic"]
-  talos_nvidia_schematic = data.sops_file.secrets.data["talos_nvidia_schematic"]
-  kubernetes_api_vip     = data.sops_file.secrets.data["kubernetes_api_vip"]
-  install_disk           = data.sops_file.secrets.data["install_disk"]
 
-  control_talos_config = {
-    for index, node in local.control_nodes :
-    node.hostname_suffix => {
-      ip              = split("/", local.control_settings.network_ip_addr[index])[0]
-      address         = local.control_settings.network_ip_addr[index]
-      hostname        = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
-      machine_type    = "controlplane"
-      installer_image = "factory.talos.dev/nocloud-installer/${local.talos_schematic}:${local.talos_version}"
-    }
-  }
-
-  worker_talos_config = {
-    for index, node in local.worker_nodes :
-    node.hostname_suffix => {
-      ip              = split("/", local.worker_settings.network_ip_addr[index])[0]
-      address         = local.worker_settings.network_ip_addr[index]
-      hostname        = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
-      machine_type    = "worker"
-      installer_image = "factory.talos.dev/nocloud-installer/${local.talos_schematic}:${local.talos_version}"
-    }
-  }
-
-  worker_gpu_talos_config = {
-    for index, node in local.worker_gpu_nodes :
-    node.hostname_suffix => {
-      ip              = split("/", local.worker_gpu_settings.network_ip_addr[index])[0]
-      address         = local.worker_gpu_settings.network_ip_addr[index]
-      hostname        = "${local.base_settings.hostname_prefix}${node.hostname_suffix}"
-      machine_type    = "worker"
-      installer_image = "factory.talos.dev/nocloud-installer/${local.talos_nvidia_schematic}:${local.talos_version}"
-    }
-  }
-
-  talos_nodes = merge(
-    local.control_talos_config,
-    local.worker_talos_config,
-    local.worker_gpu_talos_config
-  )
 }
