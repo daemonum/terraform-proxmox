@@ -5,12 +5,16 @@ on:
     branches: [main]
     paths:
       - 'instances/naberius-cluster/**'
+      - 'mise.toml'
+      - '.tflint.hcl'
 
   push:
     branches: [main]
     paths:
       - 'instances/naberius-cluster/**'
-      
+      - 'mise.toml'
+      - '.tflint.hcl'
+
   workflow_dispatch:
     inputs:
       operation:
@@ -29,49 +33,48 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('naberius-pr-{0}', github.event.pull_request.number) || 'naberius-production-state' }}
   cancel-in-progress: false
 
+env:
+  TOFU_DIRECTORY: instances/naberius-cluster
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  RUSTFS_ENDPOINT: ${{ vars.RUSTFS_ENDPOINT }}
+  RUSTFS_BUCKET: ${{ vars.RUSTFS_BUCKET }}
+  AWS_DEFAULT_REGION: us-east-1
+
+defaults:
+  run:
+    working-directory: instances/naberius-cluster
+
 jobs:
   validate:
     name: Format and validate
     runs-on: ubuntu-latest
 
-    env:
-      TOFU_DIRECTORY: instances/naberius-cluster
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up TFLint
-        uses: terraform-linters/setup-tflint@v6
-        with:
-          tflint_version: v0.64.0
+      - name: Set up CLI tools (OpenTofu, TFLint)
+        uses: jdx/mise-action@v2
 
       - name: Run TFLint
-        working-directory: ${{ env.TOFU_DIRECTORY }}
         run: tflint --config="$GITHUB_WORKSPACE/.tflint.hcl" --format=compact
 
-      - name: Set up OpenTofu
-        uses: ./.github/actions/tofu-setup
-
       - name: Check OpenTofu formatting
-        run: tofu -chdir="$TOFU_DIRECTORY" fmt -check -recursive
+        run: tofu fmt -check -recursive
 
-      - name: Initialize providers without the backend
-        run: tofu -chdir="$TOFU_DIRECTORY" init -backend=false -input=false
+      - name: Initialize providers without backend
+        run: tofu init -backend=false -input=false
 
       - name: Validate OpenTofu configuration
-        run: tofu -chdir="$TOFU_DIRECTORY" validate -no-color
+        run: tofu validate -no-color
 
   plan:
     name: Plan Naberius changes
     needs: validate
     if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.operation == 'plan' || (github.ref == 'refs/heads/main' && inputs.operation == 'deploy'))) }}
     runs-on: [self-hosted, Linux, X64]
-
     env:
-      TOFU_DIRECTORY: instances/naberius-cluster
-      TF_IN_AUTOMATION: "true"
-      TF_INPUT: "false"
       SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -80,20 +83,35 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up OpenTofu
-        uses: ./.github/actions/tofu-setup
+      - name: Set up CLI tools (OpenTofu)
+        uses: jdx/mise-action@v2
 
       - name: Initialize backend and providers
-        run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
+        run: tofu init -input=false
 
       - name: Create and display plan
-        run: tofu -chdir="$TOFU_DIRECTORY" plan -input=false -no-color -out=tfplan
+        run: tofu plan -input=false -no-color -out=tfplan
+
+      - name: Summarize plan to job summary
+        run: |
+          {
+            echo "### OpenTofu Plan Summary (\`${{ env.TOFU_DIRECTORY }}\`)"
+            tf-summarize -md tfplan
+            echo ""
+            echo "<details><summary>Full Plan Diff (CPU, RAM, Hostnames, Disks)</summary>"
+            echo ""
+            echo '```terraform'
+            tofu show -no-color tfplan
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
 
       - name: Upload plan
         uses: actions/upload-artifact@v4
         with:
           name: naberius-plan-${{ github.run_id }}-${{ github.run_attempt }}
-          path: instances/naberius-cluster/tfplan
+          path: ${{ env.TOFU_DIRECTORY }}/tfplan
           retention-days: 1
 
   apply:
@@ -102,33 +120,26 @@ jobs:
     if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'deploy') }}
     runs-on: [self-hosted, Linux, X64]
     environment: production
-
     env:
-      TOFU_DIRECTORY: instances/naberius-cluster
-      TF_IN_AUTOMATION: "true"
-      TF_INPUT: "false"
-      RUSTFS_ENDPOINT: ${{ vars.RUSTFS_ENDPOINT }}
-      RUSTFS_BUCKET: ${{ vars.RUSTFS_BUCKET }}
       SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      AWS_DEFAULT_REGION: us-east-1
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up OpenTofu
-        uses: ./.github/actions/tofu-setup
+      - name: Set up CLI tools (OpenTofu)
+        uses: jdx/mise-action@v2
 
       - name: Initialize backend and providers
-        run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
+        run: tofu init -input=false
 
       - name: Download plan
         uses: actions/download-artifact@v4
         with:
           name: naberius-plan-${{ github.run_id }}-${{ github.run_attempt }}
-          path: instances/naberius-cluster
+          path: ${{ env.TOFU_DIRECTORY }}
 
       - name: Apply reviewed plan
-        run: tofu -chdir="$TOFU_DIRECTORY" apply -input=false tfplan
+        run: tofu apply -input=false tfplan
