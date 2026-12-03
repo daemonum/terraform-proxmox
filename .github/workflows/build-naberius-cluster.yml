@@ -121,12 +121,6 @@ jobs:
       - name: Set up OpenTofu
         uses: ./.github/actions/tofu-setup
 
-      - name: Set up Talosctl
-        uses: ./.github/actions/talosctl-setup
-
-      - name: Set up AWS CLI
-        uses: ./.github/actions/aws-cli-setup
-
       - name: Initialize backend and providers
         run: tofu -chdir="$TOFU_DIRECTORY" init -input=false
 
