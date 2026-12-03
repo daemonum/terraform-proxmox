@@ -25,9 +25,6 @@ locals {
     node.target_node
   ])
 
-  talos_schematic        = data.sops_file.secrets.data["talos_schematic"]
-  talos_nvidia_schematic = data.sops_file.secrets.data["talos_nvidia_schematic"]
-
   base_settings = {
     hostname_prefix = "naberius-"
     network_gateway = data.sops_file.secrets.data["network_gateway"]
