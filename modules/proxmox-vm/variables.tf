@@ -15,9 +15,6 @@ variable "settings" {
     tags            = optional(list(string), [])
 
     stop_on_destroy = optional(bool, true)
-    agent_enabled   = optional(bool, true)
-    agent_timeout   = optional(string, "15s")
-
     start_on_boot = optional(bool, false)
     bios          = optional(string, "ovmf")
     machine       = optional(string, "q35")
@@ -40,6 +37,7 @@ variable "settings" {
     memory_mb   = optional(number, 2048)
 
     qemu_agent_enabled = optional(bool, true)
+    qemu_agent_timeout = optional(string, "15s")
 
     network_bridge           = optional(string, "vmbr0")
     network_model            = optional(string, "virtio")

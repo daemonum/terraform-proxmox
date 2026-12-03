@@ -1,12 +1,6 @@
 resource "proxmox_virtual_environment_vm" "vm" {
   count     = length(var.nodes)
-
   stop_on_destroy = var.settings.stop_on_destroy
-
-  agent {
-    enabled = var.settings.agent_enabled
-    timeout = var.settings.agent_timeout
-  }
 
   node_name = var.nodes[count.index].target_node
   vm_id     = var.nodes[count.index].vm_id
@@ -50,6 +44,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   agent {
     enabled = var.settings.qemu_agent_enabled
+    timeout = var.settings.qemu_agent_timeout
   }
 
   network_device {
