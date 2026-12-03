@@ -14,6 +14,10 @@ variable "settings" {
     description     = optional(string, "")
     tags            = optional(list(string), [])
 
+    stop_on_destroy = optional(bool, true)
+    agent_enabled   = optional(bool, true)
+    agent_timeout   = optional(string, "15s")
+
     start_on_boot = optional(bool, false)
     bios          = optional(string, "ovmf")
     machine       = optional(string, "q35")
