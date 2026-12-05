@@ -36,6 +36,7 @@ jobs:
 
     steps:
       - name: Require main branch and exact confirmation
+        working-directory: .
         env:
           REF: ${{ github.ref }}
           CONFIRM_DESTROY: ${{ inputs.confirm_destroy }}
