@@ -77,7 +77,7 @@ jobs:
         run: |
           {
             echo "### OpenTofu Destroy Plan Summary (\`${{ env.TOFU_DIRECTORY }}\`)"
-            tf-summarize -md tfplan
+            tofu show -json tfplan | tf-summarize -md
             echo ""
             echo "<details><summary>Full Destroy Diff (CPU, RAM, Hostnames, Disks)</summary>"
             echo ""

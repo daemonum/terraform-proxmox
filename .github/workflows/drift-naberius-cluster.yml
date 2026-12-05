@@ -64,7 +64,7 @@ jobs:
             echo "::warning::Infrastructure drift detected in ${{ env.TOFU_DIRECTORY }}!"
             {
               echo "### Infrastructure Drift Detected (\`${{ env.TOFU_DIRECTORY }}\`)"
-              tf-summarize -md tfplan
+              tofu show -json tfplan | tf-summarize -md
               echo ""
               echo "<details><summary>Full Drift Diff</summary>"
               echo ""

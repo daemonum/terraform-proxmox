@@ -92,20 +92,19 @@ jobs:
       - name: Create and display plan
         run: tofu plan -input=false -no-color -out=tfplan
 
-      - name: Summarize plan to job summary
+      - name: Summarize destroy plan to job summary
         run: |
           {
-            echo "### OpenTofu Plan Summary (\`${{ env.TOFU_DIRECTORY }}\`)"
-            tf-summarize -md tfplan
+            echo "### OpenTofu Destroy Plan Summary (\`${{ env.TOFU_DIRECTORY }}\`)"
+            tofu show -json tfplan | tf-summarize -md
             echo ""
-            echo "<details><summary>Full Plan Diff (CPU, RAM, Hostnames, Disks)</summary>"
+            echo "<details><summary>Full Destroy Diff (CPU, RAM, Hostnames, Disks)</summary>"
             echo ""
             echo '```terraform'
             tofu show -no-color tfplan
             echo '```'
             echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
-
 
       - name: Upload plan
         uses: actions/upload-artifact@v4
