@@ -15,10 +15,10 @@ variable "settings" {
     tags            = optional(list(string), [])
 
     stop_on_destroy = optional(bool, true)
-    start_on_boot = optional(bool, false)
-    bios          = optional(string, "ovmf")
-    machine       = optional(string, "q35")
-    boot_order    = optional(list(string), null)
+    start_on_boot   = optional(bool, false)
+    bios            = optional(string, "ovmf")
+    machine         = optional(string, "q35")
+    boot_order      = optional(list(string), null)
 
     cdrom = optional(object({
       file_id   = string

@@ -48,3 +48,6 @@ crash.*.log
 # NOTE: .terraform.lock.hcl is intentionally NOT ignored.
 # The dependency lock file must be committed so that CI and every
 # developer resolve identical provider versions and checksums.
+
+# Local-only agent instructions
+CLAUDE.md

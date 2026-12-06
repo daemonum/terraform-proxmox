@@ -1,5 +1,5 @@
 resource "proxmox_virtual_environment_vm" "vm" {
-  count     = length(var.nodes)
+  count           = length(var.nodes)
   stop_on_destroy = var.settings.stop_on_destroy
 
   node_name = var.nodes[count.index].target_node
