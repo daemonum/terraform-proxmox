@@ -12,10 +12,10 @@
 *.tfstate
 *.tfstate.*
 
-# Terraform lock file — do not ignore; this file is required for Terraform to function properly
+# Terraform lock file — local-only and gitignored by design (see AGENTS.md section 6)
 *.terraform.lock.hcl
 
-# Terraform variable files — values come from Vault, not from disk
+# Terraform variable files — values come from the SOPS-encrypted .secrets.sops.json, not from disk
 *.tfvars
 *.tfvars.json
 
@@ -45,9 +45,7 @@ terraform.rc
 crash.log
 crash.*.log
 
-# NOTE: .terraform.lock.hcl is intentionally NOT ignored.
-# The dependency lock file must be committed so that CI and every
-# developer resolve identical provider versions and checksums.
+# NOTE: .terraform.lock.hcl is local-only and gitignored by design (see AGENTS.md section 6).
 
 # Local-only agent instructions
 CLAUDE.md

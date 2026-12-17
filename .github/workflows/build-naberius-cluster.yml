@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'instances/naberius-cluster/**'
+      - 'modules/proxmox-vm/**'
       - 'mise.toml'
       - '.tflint.hcl'
 
@@ -12,6 +13,7 @@ on:
     branches: [main]
     paths:
       - 'instances/naberius-cluster/**'
+      - 'modules/proxmox-vm/**'
       - 'mise.toml'
       - '.tflint.hcl'
 
@@ -72,7 +74,7 @@ jobs:
   plan:
     name: Plan Naberius changes
     needs: validate
-    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.operation == 'plan' || (github.ref == 'refs/heads/main' && inputs.operation == 'deploy'))) }}
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
     runs-on: [self-hosted, Linux, X64]
     env:
       SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
