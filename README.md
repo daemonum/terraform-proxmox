@@ -95,7 +95,7 @@ sequenceDiagram
 
 Design choices behind the workflows:
 
-- **Secrets never reach PR jobs.** Validation runs on GitHub-hosted runners without credentials. The SOPS age key and backend credentials exist only in jobs running from `main` (a push to `main` or a manual run on `main`), on a self-hosted runner inside the lab network. That runner is itself provisioned from this repo (`instances/actions-runner`).
+- **Secrets never reach PR jobs.** Validation runs on GitHub-hosted runners without credentials. The SOPS age key and backend credentials are used only by jobs on a self-hosted runner inside the lab network, provisioned from this repo (`instances/actions-runner`). Plan/apply and destroy only run from `main` (both workflows check the branch), and the scheduled drift check runs on `main`.
 - **Apply what was reviewed.** The plan job uploads its binary plan as a short-lived artifact (1-day retention, keyed by run ID and attempt). The apply job downloads that file and applies it, so nothing is re-planned between review and apply.
 - **One writer at a time.** Build, drift and destroy share the concurrency group `naberius-production-state` with `cancel-in-progress: false`. On top of the backend lockfile, this keeps production state runs strictly in order and never kills one halfway through.
 - **Readable plans.** `tf-summarize` writes a create/update/destroy table to the job summary. The full diff sits in a collapsible block below it.
@@ -225,3 +225,4 @@ Production changes go through CI, not a laptop. If a local plan is needed, it ru
 - [ ] Manage Talos machine config and bootstrap with `siderolabs/talos` so the whole path from VM to cluster lives in one plan.
 - [ ] Stand up `test-naberius-cluster` as a staging environment with its own state key, and promote changes through it.
 - [ ] Run PR plans on the self-hosted runner for same-repo branches so reviewers see the diff before merging.
+- [ ] Move CI secrets into a `production` environment limited to `main`, and add a branch check to manual drift runs.
