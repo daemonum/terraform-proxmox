@@ -2,4 +2,4 @@
 opentofu = "1.12.1"
 sops = "3.9.4"
 tflint = "0.64.0"
-tf-summarize = "latest"
+tf-summarize = "0.3.20"
