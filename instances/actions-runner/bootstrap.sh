@@ -16,7 +16,7 @@ else
     echo ""
     read -rp "==> Review the plan above. Press ENTER to apply, or Ctrl-C to abort: "
     echo "==> Applying..."
-    tofu apply
+    tofu apply tfplan
 
     echo "==> Waiting for runner LXC to come online..."
     sleep 20
