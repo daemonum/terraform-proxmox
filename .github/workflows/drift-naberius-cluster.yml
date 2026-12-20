@@ -65,13 +65,6 @@ jobs:
             {
               echo "### Infrastructure Drift Detected (\`${{ env.TOFU_DIRECTORY }}\`)"
               tofu show -json tfplan | tf-summarize -md
-              echo ""
-              echo "<details><summary>Full Drift Diff</summary>"
-              echo ""
-              echo '```terraform'
-              tofu show -no-color tfplan
-              echo '```'
-              echo "</details>"
             } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::error::OpenTofu plan failed with exit code $result."
