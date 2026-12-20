@@ -57,8 +57,10 @@ module "example_vms" {
 | `bios` | `string` | `"ovmf"` | BIOS type. |
 | `machine` | `string` | `"q35"` | Machine type. |
 | `boot_order` | `list(string)` | `null` | Boot device order. |
+| `cdrom` | `object` | `null` | Optional CD-ROM drive. |
 | `cdrom.file_id` | `string` | required when `cdrom` set | CD-ROM image file ID. |
 | `cdrom.interface` | `string` | `"ide2"` | CD-ROM interface. |
+| `clone` | `object` | `null` | Optional clone source. |
 | `clone.clone_node_name` | `string` | `null` | Node holding the source VM to clone. |
 | `clone.clone_vm_id` | `number` | `null` | VMID of the source VM to clone. |
 | `clone.clone_full` | `bool` | `true` | Whether to create a full clone. |
@@ -77,6 +79,7 @@ module "example_vms" {
 | `user_accounts.user_password` | `string` | `null` | Password of a cloud-init user account. |
 | `user_accounts.ssh_public_key` | `string` | `null` | SSH public key for a cloud-init user account. |
 | `user_accounts` | `list(object)` | `[]` | Cloud-init user accounts. |
+| `efi_disk` | `object` | `null` | EFI disk settings; callers must set it. |
 | `efi_disk.datastore` | `string` | `"local-zfs"` | Datastore for the EFI disk. |
 | `efi_disk.type` | `string` | `"4m"` | Declared EFI disk type (currently ignored; the module always uses `4m`). |
 | `efi_disk.pre_enrolled_keys` | `bool` | `false` | Pre-enroll keys in the EFI disk. |
