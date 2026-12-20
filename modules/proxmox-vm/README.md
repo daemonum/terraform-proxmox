@@ -52,8 +52,8 @@ module "example_vms" {
 | `hostname_prefix` | `string` | `""` | Prefix for the VM name. |
 | `description` | `string` | `""` | VM description. |
 | `tags` | `list(string)` | `[]` | Tags assigned to the VM. |
-| `stop_on_destroy` | `bool` | `true` | Stop the VM before destroying it. |
-| `start_on_boot` | `bool` | `true` | Start the VM automatically at boot. |
+| `stop_on_destroy` | `bool` | `true` | Whether to stop rather than shutdown on VM destroy. |
+| `start_on_boot` | `bool` | `true` | Start VM on node boot (`on_boot`). |
 | `bios` | `string` | `"ovmf"` | BIOS type. |
 | `machine` | `string` | `"q35"` | Machine type. |
 | `boot_order` | `list(string)` | `null` | Boot device order. |

@@ -45,7 +45,7 @@ module "example_containers" {
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
-| `start_on_boot` | `bool` | `true` | Start the container automatically at boot. |
+| `start_on_boot` | `bool` | `true` | Whether to start the container. |
 | `unprivileged` | `bool` | `true` | Create the container as unprivileged. |
 | `hostname_prefix` | `string` | required | Prefix for the container hostname. |
 | `ssh_public_key` | `string` | required | SSH public key for the container user. |
@@ -72,3 +72,4 @@ This module defines no outputs.
 - `network_ips` entries are appended with a `/24` prefix.
 - `unprivileged` and `nesting` default to `true`.
 - The disk size attribute is `disk_size_gb`.
+- settings.start_on_boot is passed to the provider started attribute (whether the container is running); the module does not set the container start-on-boot option.

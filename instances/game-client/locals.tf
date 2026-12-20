@@ -1,6 +1,6 @@
 # VM identity and shared settings.
 locals {
-  # Single-node identity list.
+  # Unused leftover; the module reads local.nodes below.
   node = [{ target_node = "pazuzu", vm_id = 1901, hostname_suffix = "" }]
 
   # Per-VM identity used by the module.
