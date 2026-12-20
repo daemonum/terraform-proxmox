@@ -1,10 +1,6 @@
 # proxmox-lxc
 
-Provisions one or more Proxmox LXC containers with the `bpg/proxmox` provider. The module creates one `proxmox_virtual_environment_container` resource per entry in `var.nodes`, applying the shared configuration from `var.settings` to each.
-
-## Design: nodes vs settings
-
-`var.nodes` carries per-container identity: `target_node`, `vm_id` and `hostname_suffix` (appended to `settings.hostname_prefix`). `var.settings` holds the configuration shared by every container in the group: the OS template, sizing, disk, network and credentials. Keeping identity separate lets one settings object describe a group of containers listed in `var.nodes`.
+Provisions one or more unprivileged Proxmox LXC containers from an OS template with the `bpg/proxmox` provider. `var.nodes` carries per-container identity, while `var.settings` holds the shared configuration applied to every container.
 
 ## Usage
 
@@ -31,45 +27,15 @@ module "example_containers" {
 }
 ```
 
+<!-- BEGIN_TF_DOCS -->
 ## Inputs
 
-### `nodes` attributes
-
-| Attribute | Type | Default | Description |
-| --- | --- | --- | --- |
-| `target_node` | `string` | required | Proxmox node the container is created on. |
-| `vm_id` | `number` | required | Proxmox VMID for the container. |
-| `hostname_suffix` | `string` | required | Appended to `settings.hostname_prefix` to form the hostname. |
-
-### `settings` attributes
-
-| Attribute | Type | Default | Description |
-| --- | --- | --- | --- |
-| `start_on_boot` | `bool` | `true` | Whether to start the container. |
-| `unprivileged` | `bool` | `true` | Create the container as unprivileged. |
-| `hostname_prefix` | `string` | required | Prefix for the container hostname. |
-| `ssh_public_key` | `string` | required | SSH public key for the container user. |
-| `user_password` | `string` | `null` | Password for the container user. |
-| `network_ips` | `list(string)` | required | Static IPv4 address per container, in `nodes` order. |
-| `network_gateway` | `string` | required | Default gateway. |
-| `os_template` | `string` | required | OS template file ID. |
-| `os_type` | `string` | `"debian"` | OS type. |
-| `cpu_cores` | `number` | `2` | CPU cores. |
-| `memory_mb` | `number` | `512` | Dedicated memory in MB. |
-| `disk_datastore` | `string` | `"local-zfs"` | Datastore for the root disk. |
-| `disk_size_gb` | `number` | `8` | Root disk size in GB. |
-| `network_name` | `string` | `"eth0"` | Network interface name. |
-| `network_bridge` | `string` | `"vmbr0"` | Bridge for the network interface. |
-| `nesting` | `bool` | `true` | Enable nesting in container features. |
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_nodes"></a> [nodes](#input\_nodes) | Per-container identity: which Proxmox host it lands on, its VMID, and its hostname suffix (appended to settings.hostname\_prefix). | <pre>list(object({<br/>    target_node     = string<br/>    vm_id           = number<br/>    hostname_suffix = string<br/>  }))</pre> | n/a | yes |
+| <a name="input_settings"></a> [settings](#input\_settings) | Configuration shared by every container in this group: sizing, disk, network, and the OS template it's created from. Per-container identity comes from var.nodes instead. | <pre>object({<br/>    start_on_boot   = optional(bool, true)<br/>    unprivileged    = optional(bool, true)<br/>    hostname_prefix = string<br/>    ssh_public_key  = string<br/>    user_password   = optional(string, null)<br/>    network_ips     = list(string)<br/>    network_gateway = string<br/>    os_template     = string<br/>    os_type         = optional(string, "debian")<br/>    cpu_cores       = optional(number, 2)<br/>    memory_mb       = optional(number, 512)<br/>    disk_datastore  = optional(string, "local-zfs")<br/>    disk_size_gb    = optional(number, 8)<br/>    network_name    = optional(string, "eth0")<br/>    network_bridge  = optional(string, "vmbr0")<br/>    nesting         = optional(bool, true)<br/>  })</pre> | n/a | yes |
 
 ## Outputs
 
-This module defines no outputs.
-
-## Notes
-
-- The resource uses `count` over `var.nodes`, so reordering `nodes` changes resource addresses and can replace containers.
-- `network_ips` entries are appended with a `/24` prefix.
-- `unprivileged` and `nesting` default to `true`.
-- The disk size attribute is `disk_size_gb`.
-- `settings.start_on_boot` is passed to the provider `started` attribute (whether the container is running); the module does not set the container start-on-boot option.
+No outputs.
+<!-- END_TF_DOCS -->
