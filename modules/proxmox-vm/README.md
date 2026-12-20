@@ -1,6 +1,6 @@
 # proxmox-vm
 
-Provisions one or more Proxmox VMs with the `bpg/proxmox` provider, supporting Talos ISO boot, template clones and PCIe passthrough. `var.nodes` carries per-VM identity, while `var.settings` holds the shared configuration applied to every VM.
+Provisions one or more Proxmox VMs with the `bpg/proxmox` provider, supporting Talos ISO boot, template clones and PCIe passthrough. `var.nodes` carries per-VM identity, while `var.settings` holds the shared configuration applied to every VM. Always set `efi_disk`: the module reads it unconditionally and always uses a 4m EFI disk, so `efi_disk.type` has no effect.
 
 ## Usage
 
