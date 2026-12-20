@@ -52,9 +52,13 @@ jobs:
             -input=false \
             -no-color \
             -detailed-exitcode \
-            -out=tfplan
+            -out=tfplan >/dev/null
           result=$?
           set -e
+
+          if [ "$result" -eq 0 ] || [ "$result" -eq 2 ]; then
+            echo "Plan written to tfplan."
+          fi
 
           echo "exitcode=$result" >> "$GITHUB_OUTPUT"
 
@@ -65,13 +69,6 @@ jobs:
             {
               echo "### Infrastructure Drift Detected (\`${{ env.TOFU_DIRECTORY }}\`)"
               tofu show -json tfplan | tf-summarize -md
-              echo ""
-              echo "<details><summary>Full Drift Diff</summary>"
-              echo ""
-              echo '```terraform'
-              tofu show -no-color tfplan
-              echo '```'
-              echo "</details>"
             } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::error::OpenTofu plan failed with exit code $result."
@@ -96,7 +93,7 @@ jobs:
             const existing = issues.find(i => i.title === title);
 
             if (exitCode === '2') {
-              const body = `OpenTofu detected out-of-band infrastructure drift in \`instances/naberius-cluster\`.\n\nReview the full diff in the [workflow run summary](${runUrl}).`;
+              const body = `OpenTofu detected out-of-band infrastructure drift in \`instances/naberius-cluster\`.\n\nReview the change summary in the [workflow run summary](${runUrl}).`;
               if (existing) {
                 await github.rest.issues.createComment({
                   owner: context.repo.owner,
@@ -127,3 +124,7 @@ jobs:
                 state: 'closed'
               });
             }
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc

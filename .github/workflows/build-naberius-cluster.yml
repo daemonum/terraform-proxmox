@@ -92,28 +92,42 @@ jobs:
         run: tofu init -input=false
 
       - name: Create and display plan
-        run: tofu plan -input=false -no-color -out=tfplan
+        run: |
+          tofu plan -input=false -no-color -out=tfplan >/dev/null
+          echo "Plan written to tfplan."
 
       - name: Summarize plan to job summary
         run: |
           {
             echo "### OpenTofu Plan Summary (\`${{ env.TOFU_DIRECTORY }}\`)"
             tofu show -json tfplan | tf-summarize -md
-            echo ""
-            echo "<details><summary>Full Plan Diff (CPU, RAM, Hostnames, Disks)</summary>"
-            echo ""
-            echo '```terraform'
-            tofu show -no-color tfplan
-            echo '```'
-            echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Encrypt plan
+        env:
+          TF_PLAN_PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+        run: |
+          if ! command -v openssl >/dev/null 2>&1; then
+            echo "::error::openssl is not available on this runner."
+            exit 1
+          fi
+          if [ -z "$TF_PLAN_PASSPHRASE" ]; then
+            echo "::error::TF_PLAN_PASSPHRASE secret is empty."
+            exit 1
+          fi
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in tfplan -out tfplan.enc -pass env:TF_PLAN_PASSPHRASE
+          rm -f tfplan
 
       - name: Upload plan
         uses: actions/upload-artifact@v4
         with:
           name: naberius-plan-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ env.TOFU_DIRECTORY }}/tfplan
+          path: ${{ env.TOFU_DIRECTORY }}/tfplan.enc
           retention-days: 1
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc
 
   apply:
     name: Apply Naberius changes
@@ -142,5 +156,26 @@ jobs:
           name: naberius-plan-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.TOFU_DIRECTORY }}
 
+      - name: Decrypt plan
+        env:
+          TF_PLAN_PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+        run: |
+          if ! command -v openssl >/dev/null 2>&1; then
+            echo "::error::openssl is not available on this runner."
+            exit 1
+          fi
+          if [ -z "$TF_PLAN_PASSPHRASE" ]; then
+            echo "::error::TF_PLAN_PASSPHRASE secret is empty."
+            exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in tfplan.enc -out tfplan -pass env:TF_PLAN_PASSPHRASE
+          rm -f tfplan.enc
+
       - name: Apply reviewed plan
-        run: tofu apply -input=false tfplan
+        run: |
+          tofu apply -input=false tfplan >/dev/null
+          echo "Apply finished."
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc
