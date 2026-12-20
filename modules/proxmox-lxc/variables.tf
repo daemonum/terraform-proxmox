@@ -1,5 +1,5 @@
 variable "nodes" {
-  description = "Per-container identity: which Proxmox host it lands on, its VMID, and its hostname suffix (appended to settings.hostname_prefix)."
+  description = "Per-container identity: host, VMID, hostname suffix."
   type = list(object({
     target_node     = string
     vm_id           = number
@@ -8,7 +8,7 @@ variable "nodes" {
 }
 
 variable "settings" {
-  description = "Configuration shared by every container in this group: sizing, disk, network, and the OS template it's created from. Per-container identity comes from var.nodes instead."
+  description = "Shared configuration for every container in the group."
   type = object({
     start_on_boot   = optional(bool, true)
     unprivileged    = optional(bool, true)
