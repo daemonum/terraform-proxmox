@@ -1,4 +1,4 @@
-# Terraform and provider requirements plus S3 backend.
+# OpenTofu version, provider and backend requirements.
 terraform {
   required_version = ">= 1.12.0"
 

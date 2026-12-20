@@ -72,4 +72,4 @@ This module defines no outputs.
 - `network_ips` entries are appended with a `/24` prefix.
 - `unprivileged` and `nesting` default to `true`.
 - The disk size attribute is `disk_size_gb`.
-- settings.start_on_boot is passed to the provider started attribute (whether the container is running); the module does not set the container start-on-boot option.
+- `settings.start_on_boot` is passed to the provider `started` attribute (whether the container is running); the module does not set the container start-on-boot option.

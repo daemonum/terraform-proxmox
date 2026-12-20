@@ -15,10 +15,10 @@ locals {
   ]
 
   settings = {
-    hostname_prefix           = "example-"
-    network_gateway           = data.sops_file.secrets.data["network_gateway"]
-    network_ip_addr           = [data.sops_file.secrets.data["control_ip_address.0"]]
-    initialization_interface  = "ide0"
+    hostname_prefix          = "example-"
+    network_gateway          = data.sops_file.secrets.data["network_gateway"]
+    network_ip_addr          = [data.sops_file.secrets.data["control_ip_address.0"]]
+    initialization_interface = "ide0"
     efi_disk = {
       datastore = "local-zfs"
     }
@@ -75,23 +75,23 @@ module "example_vms" {
 | `network_ip_addr` | `list(string)` | required | Static IPv4 address per node, in `nodes` order. |
 | `network_gateway` | `string` | required | Default gateway, also used as DNS server. |
 | `initialization_interface` | `string` | `"ide2"` | Interface used for the cloud-init drive. |
+| `user_accounts` | `list(object)` | `[]` | Cloud-init user accounts. |
 | `user_accounts.user_name` | `string` | `"daemonum"` | Username of a cloud-init user account. |
 | `user_accounts.user_password` | `string` | `null` | Password of a cloud-init user account. |
 | `user_accounts.ssh_public_key` | `string` | `null` | SSH public key for a cloud-init user account. |
-| `user_accounts` | `list(object)` | `[]` | Cloud-init user accounts. |
 | `efi_disk` | `object` | `null` | EFI disk settings; callers must set it. |
 | `efi_disk.datastore` | `string` | `"local-zfs"` | Datastore for the EFI disk. |
 | `efi_disk.type` | `string` | `"4m"` | Declared EFI disk type (currently ignored; the module always uses `4m`). |
 | `efi_disk.pre_enrolled_keys` | `bool` | `false` | Pre-enroll keys in the EFI disk. |
+| `disks` | `list(object)` | required | Disks attached to each VM. |
 | `disks.datastore` | `string` | `"local-zfs"` | Datastore for a disk. |
 | `disks.size_gb` | `number` | `30` | Disk size in GB. |
 | `disks.slot` | `string` | `"virtio0"` | Disk interface slot. |
 | `disks.file_id` | `string` | `null` | Source file ID for a disk. |
-| `disks` | `list(object)` | required | Disks attached to each VM. |
+| `pci_devices` | `list(object)` | `[]` | PCI devices passed through to the VM. |
 | `pci_devices.id` | `string` | required when `pci_devices` set | PCI device ID. |
 | `pci_devices.pcie` | `bool` | `false` | Attach the device as PCIe. |
 | `pci_devices.rombar` | `bool` | `true` | Expose the device option ROM. |
-| `pci_devices` | `list(object)` | `[]` | PCI devices passed through to the VM. |
 
 ## Outputs
 

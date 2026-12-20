@@ -55,7 +55,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
     model  = var.settings.network_model
   }
 
-  # Cloud-init configuration shared by the VM: interface, IP config, DNS and user accounts.
+  # Cloud-init configuration for the VM: interface, IP config, DNS and user accounts.
   initialization {
     interface = var.settings.initialization_interface
 
