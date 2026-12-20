@@ -87,7 +87,7 @@ sequenceDiagram
     Note over GH: No secrets. Safe for untrusted code.
     Dev->>PR: merge to main
     PR->>SH: tofu plan -out=tfplan
-    SH-->>PR: tf-summarize table + full diff in job summary
+    SH-->>PR: tf-summarize table of changed resources in job summary
     SH->>Env: request approval
     Env-->>SH: approved
     SH->>PVE: tofu apply tfplan (the exact reviewed plan)
@@ -98,7 +98,7 @@ Design choices behind the workflows:
 - **Secrets never reach PR jobs.** Validation runs on GitHub-hosted runners without credentials. The SOPS age key and backend credentials are used only by jobs on a self-hosted runner inside the lab network, provisioned from this repo (`instances/actions-runner`). Plan/apply and destroy only run from `main` (both workflows check the branch), and the scheduled drift check runs on `main`.
 - **Apply what was reviewed.** The plan job uploads its binary plan as a short-lived artifact (1-day retention, keyed by run ID and attempt). The apply job downloads that file and applies it, so nothing is re-planned between review and apply.
 - **One writer at a time.** Build, drift and destroy share the concurrency group `naberius-production-state` with `cancel-in-progress: false`. On top of the backend lockfile, this keeps production state runs strictly in order and never kills one halfway through.
-- **Readable plans.** `tf-summarize` writes a create/update/destroy table to the job summary. The full diff sits in a collapsible block below it.
+- **Readable plans.** `tf-summarize` writes only the table of changed resources to the job summary. The saved plan is encrypted with the repository secret `TF_PLAN_PASSPHRASE` (a repository-level secret, at least 16 characters).
 - **Destroy needs two keys.** The teardown workflow runs only from `main`, only when the operator types `DESTROY-NABERIUS`, and only after `production` environment approval.
 - **Path filters.** CI runs only when the production instance, the tool pins or the lint config change. Edits to unrelated instances don't trigger production plans.
 

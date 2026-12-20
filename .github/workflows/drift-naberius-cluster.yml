@@ -93,7 +93,7 @@ jobs:
             const existing = issues.find(i => i.title === title);
 
             if (exitCode === '2') {
-              const body = `OpenTofu detected out-of-band infrastructure drift in \`instances/naberius-cluster\`.\n\nReview the full diff in the [workflow run summary](${runUrl}).`;
+              const body = `OpenTofu detected out-of-band infrastructure drift in \`instances/naberius-cluster\`.\n\nReview the change summary in the [workflow run summary](${runUrl}).`;
               if (existing) {
                 await github.rest.issues.createComment({
                   owner: context.repo.owner,
