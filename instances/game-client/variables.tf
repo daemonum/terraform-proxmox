@@ -1,20 +1,20 @@
 variable "user_name" {
-  description = "Default OS user account created on the game server."
+  description = "Game server default OS user."
   type        = string
 }
 
 variable "network_gateway" {
-  description = "Default gateway for the game server's network interface."
+  description = "Game server default gateway."
   type        = string
 }
 
 variable "game_ips" {
-  description = "Static IP address(es) assigned to the game server."
+  description = "Game server static IP address(es)."
   type        = string
 }
 
 variable "ssh_servers_public_key" {
-  description = "SSH public key installed for the default user on the game server."
+  description = "Game server default user SSH public key."
   type        = string
 }
 
@@ -35,7 +35,7 @@ variable "proxmox_secret" {
 }
 
 variable "user_password" {
-  description = "Password for the default user account on the game server."
+  description = "Game server default user password."
   type        = string
   sensitive   = true
 }

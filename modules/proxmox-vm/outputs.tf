@@ -1,7 +1,9 @@
 output "vm_names" {
-  value = proxmox_virtual_environment_vm.vm[*].name
+  description = "Created VM names, in nodes order."
+  value       = proxmox_virtual_environment_vm.vm[*].name
 }
 
 output "vm_ids" {
-  value = proxmox_virtual_environment_vm.vm[*].vm_id
+  description = "Created VM VMIDs, in nodes order."
+  value       = proxmox_virtual_environment_vm.vm[*].vm_id
 }

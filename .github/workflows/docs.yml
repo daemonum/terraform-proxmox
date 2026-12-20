@@ -1,0 +1,31 @@
+name: Docs
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'modules/**'
+      - '.terraform-docs.yml'
+      - '.github/workflows/docs.yml'
+      - 'mise.toml'
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: Check module docs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up CLI tools (terraform-docs)
+        uses: jdx/mise-action@v2
+
+      - name: Check proxmox-vm module docs
+        run: terraform-docs -c .terraform-docs.yml --output-check modules/proxmox-vm
+
+      - name: Check proxmox-lxc module docs
+        run: terraform-docs -c .terraform-docs.yml --output-check modules/proxmox-lxc

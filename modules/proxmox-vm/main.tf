@@ -108,6 +108,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
     }
   }
 
+  # Ignore cloud-init user changes so credential rotation does not rebuild VMs.
   lifecycle {
     ignore_changes = [
       initialization["user_account"],

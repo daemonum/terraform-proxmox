@@ -1,5 +1,5 @@
 variable "nodes" {
-  description = "Per-VM identity: which Proxmox host it lands on, its VMID, and its hostname suffix (appended to settings.hostname_prefix)."
+  description = "Per-VM identity: host, VMID, hostname suffix."
   type = list(object({
     target_node     = string
     vm_id           = number
@@ -8,14 +8,14 @@ variable "nodes" {
 }
 
 variable "settings" {
-  description = "Configuration shared by every VM in this group: placement, sizing, disks, network, and cloud-init user data. Per-VM identity (node, VMID, hostname) comes from var.nodes instead."
+  description = "Shared configuration for every VM in the group."
   type = object({
     hostname_prefix = optional(string, "")
     description     = optional(string, "")
     tags            = optional(list(string), [])
 
     stop_on_destroy = optional(bool, true)
-    start_on_boot   = optional(bool, false)
+    start_on_boot   = optional(bool, true)
     bios            = optional(string, "ovmf")
     machine         = optional(string, "q35")
     boot_order      = optional(list(string), null)

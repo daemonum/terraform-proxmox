@@ -166,6 +166,8 @@ module "naberius_worker" {
 - **Hardware quirks documented in code.** For example, q35 exposes only `ide0` and `ide2`, so the NoCloud drive is pinned to `ide0` to leave `ide2` free for the Talos ISO.
 - **Safe lifecycle defaults.** `stop_on_destroy` defaults to true, and `ignore_changes` on cloud-init user accounts stops credential rotation from forcing a VM rebuild.
 
+[proxmox-vm](modules/proxmox-vm/README.md) and [proxmox-lxc](modules/proxmox-lxc/README.md) document every input and default.
+
 ---
 
 ## Secrets management

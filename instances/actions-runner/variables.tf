@@ -15,22 +15,22 @@ variable "PROXMOX_API_TOKEN" {
 }
 
 variable "ACTIONS_RUNNER_IP_ADDRESS" {
-  description = "Static IP address assigned to the runner container."
+  description = "Runner container static IP address."
   type        = string
 }
 
 variable "NETWORK_GATEWAY" {
-  description = "Default gateway for the runner container's network interface."
+  description = "Runner container default gateway."
   type        = string
 }
 
 variable "SSH_SERVERS_PUBLIC_KEY" {
-  description = "SSH public key installed for the default user on the runner container."
+  description = "Runner container default user SSH public key."
   type        = string
 }
 
 variable "USER_PASSWORD" {
-  description = "Password for the default user account on the runner container."
+  description = "Runner container default user password."
   type        = string
   sensitive   = true
 }
