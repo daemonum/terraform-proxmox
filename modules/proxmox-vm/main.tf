@@ -1,3 +1,4 @@
+# One VM per entry in var.nodes, configured by var.settings.
 resource "proxmox_virtual_environment_vm" "vm" {
   count           = length(var.nodes)
   stop_on_destroy = var.settings.stop_on_destroy
@@ -13,6 +14,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
   machine     = var.settings.machine
   boot_order  = var.settings.boot_order
 
+  # Optional CD-ROM drive; created only when settings.cdrom is set.
   dynamic "cdrom" {
     for_each = var.settings.cdrom != null ? [var.settings.cdrom] : []
     iterator = c
@@ -22,6 +24,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
     }
   }
 
+  # Optional clone source; created only when settings.clone is set.
   dynamic "clone" {
     for_each = var.settings.clone != null ? [var.settings.clone] : []
     iterator = c
@@ -52,10 +55,12 @@ resource "proxmox_virtual_environment_vm" "vm" {
     model  = var.settings.network_model
   }
 
+  # Cloud-init configuration shared by the VM: interface, IP config, DNS and user accounts.
   initialization {
     interface = var.settings.initialization_interface
 
     ip_config {
+      # Static IPv4 address for this node with a /24 prefix.
       ipv4 {
         address = "${var.settings.network_ip_addr[count.index]}/24"
         gateway = var.settings.network_gateway
@@ -66,6 +71,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
       servers = [var.settings.network_gateway]
     }
 
+    # One cloud-init user account per entry in settings.user_accounts.
     dynamic "user_account" {
       for_each = var.settings.user_accounts
       iterator = u
@@ -77,6 +83,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
     }
   }
 
+  # EFI disk for the VM; always created with type 4m.
   efi_disk {
     datastore_id      = var.settings.efi_disk.datastore
     type              = "4m"
@@ -85,6 +92,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
   }
 
 
+  # One disk per entry in settings.disks.
   dynamic "disk" {
     for_each = var.settings.disks
     iterator = d
@@ -97,6 +105,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
     }
   }
 
+  # One PCI passthrough device per entry in settings.pci_devices, numbered by list index.
   dynamic "hostpci" {
     for_each = var.settings.pci_devices
     iterator = h
@@ -108,6 +117,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
     }
   }
 
+  # Ignore cloud-init user_account changes so credential updates do not rebuild the VM.
   lifecycle {
     ignore_changes = [
       initialization["user_account"],

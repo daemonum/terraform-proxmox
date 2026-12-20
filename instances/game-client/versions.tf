@@ -1,3 +1,4 @@
+# Terraform and provider requirements plus S3 backend.
 terraform {
 
   required_version = ">= 1.11.3"
@@ -8,11 +9,13 @@ terraform {
       version = "=0.109.0"
     }
   }
+  # Remote state backend.
   backend "s3" {
     bucket = "terraform-states"
     key    = "game-client/terraform.tfstate"
     region = "us-east-1"
 
+    # Custom S3-compatible endpoint.
     endpoints = {
       s3 = "http://unraid.local.daemonum.net:9000"
     }

@@ -1,3 +1,4 @@
+# One container per entry in var.nodes, configured by var.settings.
 resource "proxmox_virtual_environment_container" "lxc" {
   count        = length(var.nodes)
   node_name    = var.nodes[count.index].target_node
@@ -5,6 +6,7 @@ resource "proxmox_virtual_environment_container" "lxc" {
   started      = var.settings.start_on_boot
   unprivileged = var.settings.unprivileged
 
+  # Container initialization: hostname, user account and static IPv4.
   initialization {
     hostname = "${var.settings.hostname_prefix}${var.nodes[count.index].hostname_suffix}"
 
@@ -14,6 +16,7 @@ resource "proxmox_virtual_environment_container" "lxc" {
     }
 
     ip_config {
+      # Static IPv4 address for this node with a /24 prefix.
       ipv4 {
         address = "${var.settings.network_ips[count.index]}/24"
         gateway = var.settings.network_gateway
