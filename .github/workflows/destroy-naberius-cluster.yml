@@ -71,7 +71,9 @@ jobs:
         run: tofu init -input=false
 
       - name: Create destroy plan
-        run: tofu plan -destroy -input=false -no-color -out=tfplan
+        run: |
+          tofu plan -destroy -input=false -no-color -out=tfplan >/dev/null
+          echo "Plan written to tfplan."
 
       - name: Summarize destroy plan to job summary
         run: |
@@ -101,6 +103,10 @@ jobs:
           name: naberius-destroy-plan-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.TOFU_DIRECTORY }}/tfplan.enc
           retention-days: 1
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc
 
   destroy_apply:
     name: Apply Naberius destroy plan
@@ -144,4 +150,10 @@ jobs:
           rm -f tfplan.enc
 
       - name: Apply destroy plan
-        run: tofu apply -input=false tfplan
+        run: |
+          tofu apply -input=false tfplan >/dev/null
+          echo "Apply finished."
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc

@@ -92,7 +92,9 @@ jobs:
         run: tofu init -input=false
 
       - name: Create and display plan
-        run: tofu plan -input=false -no-color -out=tfplan
+        run: |
+          tofu plan -input=false -no-color -out=tfplan >/dev/null
+          echo "Plan written to tfplan."
 
       - name: Summarize plan to job summary
         run: |
@@ -122,6 +124,10 @@ jobs:
           name: naberius-plan-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.TOFU_DIRECTORY }}/tfplan.enc
           retention-days: 1
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc
 
   apply:
     name: Apply Naberius changes
@@ -166,4 +172,10 @@ jobs:
           rm -f tfplan.enc
 
       - name: Apply reviewed plan
-        run: tofu apply -input=false tfplan
+        run: |
+          tofu apply -input=false tfplan >/dev/null
+          echo "Apply finished."
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc
