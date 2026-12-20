@@ -1,20 +1,18 @@
-# Control-plane VMs.
 module "naberius_control" {
   source   = "../../modules/proxmox-vm"
   nodes    = local.control_nodes
   settings = local.control_settings
-  # Wait for the Talos ISO download before creating the VMs.
+  # VMs boot from the Talos ISO, so it must be downloaded first.
   depends_on = [
     proxmox_download_file.talos_iso
   ]
 }
 
-# Worker VMs.
 module "naberius_worker" {
   source   = "../../modules/proxmox-vm"
   nodes    = local.worker_nodes
   settings = local.worker_settings
-  # Wait for the Talos ISO download before creating the VMs.
+  # VMs boot from the Talos ISO, so it must be downloaded first.
   depends_on = [
     proxmox_download_file.talos_iso
   ]

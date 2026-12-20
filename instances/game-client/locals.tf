@@ -1,22 +1,18 @@
-# VM identity and shared settings.
 locals {
   # Unused leftover; the module reads local.nodes below.
   node = [{ target_node = "pazuzu", vm_id = 1901, hostname_suffix = "" }]
 
-  # Per-VM identity used by the module.
   nodes = [{
     target_node     = "bael"
     vm_id           = 1901
     hostname_suffix = "01"
     }
   ]
-  # Shared VM settings.
   settings = {
     hostname_prefix = "game-client-"
     description     = "Archlinux Gaming VM"
     tags            = ["game", "prod", "steam"]
 
-    # Clone source VM for the game client.
     clone = {
       clone_node_name = "bael"
       clone_vm_id     = 9002
@@ -43,7 +39,6 @@ locals {
       ssh_public_key = file(var.ssh_servers_public_key)
     }]
 
-    # EFI disk settings.
     efi_disk = {
       datastore         = "local-zfs"
       pre_enrolled_keys = false

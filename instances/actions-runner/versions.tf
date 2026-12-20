@@ -1,4 +1,3 @@
-# OpenTofu version, provider and backend requirements.
 terraform {
 
   required_version = ">= 1.12.0"
@@ -10,13 +9,11 @@ terraform {
     }
   }
 
-  # Remote state backend.
   backend "s3" {
     bucket = "terraform-states"
     key    = "actions-runner/terraform.tfstate"
     region = "us-east-1"
 
-    # Custom S3-compatible endpoint.
     endpoints = {
       s3 = "http://unraid.local.daemonum.net:9000"
     }

@@ -1,6 +1,4 @@
-# Container identity and shared settings.
 locals {
-  # Per-container identity.
   nodes = [{
     target_node     = "bael"
     vm_id           = 1000
@@ -8,7 +6,6 @@ locals {
     }
   ]
 
-  # Shared container settings.
   settings = {
     hostname_prefix = "actions-runner-"
     description     = "GitHub Actions Runner for automated continuous integration and deployment pipelines"
