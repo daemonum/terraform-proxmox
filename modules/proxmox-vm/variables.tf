@@ -15,7 +15,7 @@ variable "settings" {
     tags            = optional(list(string), [])
 
     stop_on_destroy = optional(bool, true)
-    start_on_boot   = optional(bool, false)
+    start_on_boot   = optional(bool, true)
     bios            = optional(string, "ovmf")
     machine         = optional(string, "q35")
     boot_order      = optional(list(string), null)
