@@ -6,6 +6,7 @@ on:
     paths:
       - 'modules/**'
       - '.terraform-docs.yml'
+      - '.github/workflows/docs.yml'
       - 'mise.toml'
 
 permissions:
