@@ -75,6 +75,8 @@ jobs:
     name: Plan Game Client changes
     needs: validate
     if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    outputs:
+      has_changes: ${{ steps.plan.outputs.has_changes }}
     runs-on: [self-hosted, Linux, X64]
     env:
       SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
@@ -92,15 +94,33 @@ jobs:
         run: tofu init -input=false
 
       - name: Create and display plan
+        id: plan
         run: |
-          tofu plan -input=false -no-color -out=tfplan >/dev/null
-          echo "Plan written to tfplan."
+          set +e
+          tofu plan -input=false -no-color -detailed-exitcode -out=tfplan >/dev/null
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "No changes."
+          elif [ "$code" -eq 2 ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "Plan written to tfplan."
+          else
+            echo "::error::tofu plan failed with exit code $code."
+            exit "$code"
+          fi
 
       - name: Summarize plan to job summary
+        env:
+          HAS_CHANGES: ${{ steps.plan.outputs.has_changes }}
         run: |
           {
             echo "### OpenTofu Plan Summary (\`${{ env.TOFU_DIRECTORY }}\`)"
             tofu show -json tfplan | tf-summarize -md
+            if [ "$HAS_CHANGES" = "false" ]; then
+              echo "No changes. Apply skipped."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Encrypt plan
@@ -132,7 +152,7 @@ jobs:
   apply:
     name: Apply Game Client changes
     needs: plan
-    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'deploy') }}
+    if: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'deploy')) && needs.plan.outputs.has_changes == 'true' }}
     runs-on: [self-hosted, Linux, X64]
     environment: production
     env:
