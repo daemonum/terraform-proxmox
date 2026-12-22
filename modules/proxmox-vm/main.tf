@@ -101,7 +101,6 @@ resource "proxmox_virtual_environment_vm" "vm" {
     }
   }
 
-
   dynamic "disk" {
     for_each = var.settings.disks
     iterator = d

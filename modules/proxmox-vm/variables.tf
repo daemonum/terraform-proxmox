@@ -77,4 +77,9 @@ variable "settings" {
       rombar  = optional(bool, true)
     })), [])
   })
+
+  validation {
+    condition     = alltrue([for d in var.settings.pci_devices : (d.id == null) != (d.mapping == null)])
+    error_message = "Each pci_devices entry must set exactly one of id or mapping."
+  }
 }
