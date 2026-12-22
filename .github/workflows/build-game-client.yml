@@ -1,0 +1,181 @@
+name: Build - game-client
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'instances/game-client/**'
+      - 'modules/proxmox-vm/**'
+      - 'mise.toml'
+      - '.tflint.hcl'
+
+  push:
+    branches: [main]
+    paths:
+      - 'instances/game-client/**'
+      - 'modules/proxmox-vm/**'
+      - 'mise.toml'
+      - '.tflint.hcl'
+
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operation to run
+        required: true
+        type: choice
+        options:
+          - plan
+          - deploy
+        default: plan
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('game-client-pr-{0}', github.event.pull_request.number) || 'game-client-production-state' }}
+  cancel-in-progress: false
+
+env:
+  TOFU_DIRECTORY: instances/game-client
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  RUSTFS_ENDPOINT: ${{ vars.RUSTFS_ENDPOINT }}
+  RUSTFS_BUCKET: ${{ vars.RUSTFS_BUCKET }}
+  AWS_DEFAULT_REGION: us-east-1
+
+defaults:
+  run:
+    working-directory: instances/game-client
+
+jobs:
+  validate:
+    name: Format and validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up CLI tools (OpenTofu, TFLint)
+        uses: jdx/mise-action@v2
+
+      - name: Run TFLint
+        run: tflint --config="$GITHUB_WORKSPACE/.tflint.hcl" --format=compact
+
+      - name: Check OpenTofu formatting
+        run: tofu fmt -check -recursive
+
+      - name: Initialize providers without backend
+        run: tofu init -backend=false -input=false
+
+      - name: Validate OpenTofu configuration
+        run: tofu validate -no-color
+
+  plan:
+    name: Plan Game Client changes
+    needs: validate
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    runs-on: [self-hosted, Linux, X64]
+    env:
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up CLI tools (OpenTofu)
+        uses: jdx/mise-action@v2
+
+      - name: Initialize backend and providers
+        run: tofu init -input=false
+
+      - name: Create and display plan
+        run: |
+          tofu plan -input=false -no-color -out=tfplan >/dev/null
+          echo "Plan written to tfplan."
+
+      - name: Summarize plan to job summary
+        run: |
+          {
+            echo "### OpenTofu Plan Summary (\`${{ env.TOFU_DIRECTORY }}\`)"
+            tofu show -json tfplan | tf-summarize -md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Encrypt plan
+        env:
+          TF_PLAN_PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+        run: |
+          if ! command -v openssl >/dev/null 2>&1; then
+            echo "::error::openssl is not available on this runner."
+            exit 1
+          fi
+          if [ -z "$TF_PLAN_PASSPHRASE" ]; then
+            echo "::error::TF_PLAN_PASSPHRASE secret is empty."
+            exit 1
+          fi
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in tfplan -out tfplan.enc -pass env:TF_PLAN_PASSPHRASE
+          rm -f tfplan
+
+      - name: Upload plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-client-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.TOFU_DIRECTORY }}/tfplan.enc
+          retention-days: 1
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc
+
+  apply:
+    name: Apply Game Client changes
+    needs: plan
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'deploy') }}
+    runs-on: [self-hosted, Linux, X64]
+    environment: production
+    env:
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up CLI tools (OpenTofu)
+        uses: jdx/mise-action@v2
+
+      - name: Initialize backend and providers
+        run: tofu init -input=false
+
+      - name: Download plan
+        uses: actions/download-artifact@v4
+        with:
+          name: game-client-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.TOFU_DIRECTORY }}
+
+      - name: Decrypt plan
+        env:
+          TF_PLAN_PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+        run: |
+          if ! command -v openssl >/dev/null 2>&1; then
+            echo "::error::openssl is not available on this runner."
+            exit 1
+          fi
+          if [ -z "$TF_PLAN_PASSPHRASE" ]; then
+            echo "::error::TF_PLAN_PASSPHRASE secret is empty."
+            exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in tfplan.enc -out tfplan -pass env:TF_PLAN_PASSPHRASE
+          rm -f tfplan.enc
+
+      - name: Apply reviewed plan
+        run: |
+          tofu apply -input=false tfplan >/dev/null
+          echo "Apply finished."
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc
