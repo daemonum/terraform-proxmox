@@ -14,11 +14,12 @@ variable "settings" {
     description     = optional(string, "")
     tags            = optional(list(string), [])
 
-    stop_on_destroy = optional(bool, true)
-    start_on_boot   = optional(bool, true)
-    bios            = optional(string, "ovmf")
-    machine         = optional(string, "q35")
-    boot_order      = optional(list(string), null)
+    stop_on_destroy  = optional(bool, true)
+    start_on_boot    = optional(bool, true)
+    bios             = optional(string, "ovmf")
+    machine          = optional(string, "q35")
+    boot_order       = optional(list(string), null)
+    operating_system = optional(string, null)
 
     cdrom = optional(object({
       file_id   = string
@@ -57,6 +58,11 @@ variable "settings" {
       pre_enrolled_keys = optional(bool, false)
     }), null)
 
+    tpm_state = optional(object({
+      datastore = optional(string, "local-zfs")
+      version   = optional(string, "v2.0")
+    }), null)
+
     disks = list(object({
       datastore = optional(string, "local-zfs")
       size_gb   = optional(number, 30)
@@ -65,9 +71,15 @@ variable "settings" {
     }))
 
     pci_devices = optional(list(object({
-      id     = string
-      pcie   = optional(bool, false)
-      rombar = optional(bool, true)
+      id      = optional(string)
+      mapping = optional(string)
+      pcie    = optional(bool, false)
+      rombar  = optional(bool, true)
     })), [])
   })
+
+  validation {
+    condition     = alltrue([for d in var.settings.pci_devices : (d.id == null) != (d.mapping == null)])
+    error_message = "Each pci_devices entry must set exactly one of id or mapping."
+  }
 }

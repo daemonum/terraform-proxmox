@@ -13,6 +13,13 @@ resource "proxmox_virtual_environment_vm" "vm" {
   machine     = var.settings.machine
   boot_order  = var.settings.boot_order
 
+  dynamic "operating_system" {
+    for_each = var.settings.operating_system != null ? [var.settings.operating_system] : []
+    content {
+      type = operating_system.value
+    }
+  }
+
   dynamic "cdrom" {
     for_each = var.settings.cdrom != null ? [var.settings.cdrom] : []
     iterator = c
@@ -84,6 +91,15 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   }
 
+  # Windows 11 refuses to install or upgrade without TPM 2.0.
+  dynamic "tpm_state" {
+    for_each = var.settings.tpm_state != null ? [var.settings.tpm_state] : []
+    iterator = t
+    content {
+      datastore_id = t.value.datastore
+      version      = t.value.version
+    }
+  }
 
   dynamic "disk" {
     for_each = var.settings.disks
@@ -101,10 +117,11 @@ resource "proxmox_virtual_environment_vm" "vm" {
     for_each = var.settings.pci_devices
     iterator = h
     content {
-      device = "hostpci${h.key}"
-      id     = h.value.id
-      pcie   = h.value.pcie
-      rombar = h.value.rombar
+      device  = "hostpci${h.key}"
+      id      = h.value.id
+      mapping = h.value.mapping
+      pcie    = h.value.pcie
+      rombar  = h.value.rombar
     }
   }
 

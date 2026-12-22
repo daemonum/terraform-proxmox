@@ -8,7 +8,8 @@ OpenTofu code that provisions Proxmox VMs/LXCs for the homelab. The main one is 
 - `instances/<name>/`: one root module per deployment, each with its own S3 state key.
   - `naberius-cluster`: **production**. CI builds it (`.github/workflows/*-naberius-cluster.yml`).
   - `test-naberius-cluster`: intentionally empty. Do not add files unless asked; a new instance there needs its own backend `key`.
-  - `actions-runner`, `game-client`: older instances with `var.*` inputs and pinned old provider versions.
+  - `game-client`: Windows 11 gaming VM, follows the `naberius-cluster` layout (SOPS, `bpg/proxmox ~> 0.124.0`, its own CI workflows).
+  - `actions-runner`: older instance with `var.*` inputs and pinned old provider versions.
 - File layout per instance: `versions.tf` (required_version, providers, backend), `providers.tf`, `data.tf` (sops_file), `locals.tf`, `main.tf` (module calls), `resources.tf`. New instances copy `instances/naberius-cluster/`.
 
 ## 2. Tooling

@@ -1,0 +1,159 @@
+name: Destroy - game-client
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_destroy:
+        description: Type DESTROY-GAME-CLIENT to confirm destruction
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Shares the state lock group with the build workflow, so deploy and destroy
+# runs for Game Client do not run at the same time.
+concurrency:
+  group: game-client-production-state
+  cancel-in-progress: false
+
+env:
+  TOFU_DIRECTORY: instances/game-client
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  RUSTFS_ENDPOINT: ${{ vars.RUSTFS_ENDPOINT }}
+  RUSTFS_BUCKET: ${{ vars.RUSTFS_BUCKET }}
+  AWS_DEFAULT_REGION: us-east-1
+
+defaults:
+  run:
+    working-directory: instances/game-client
+
+jobs:
+  confirm:
+    name: Check branch and destroy confirmation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require main branch and exact confirmation
+        working-directory: .
+        env:
+          REF: ${{ github.ref }}
+          CONFIRM_DESTROY: ${{ inputs.confirm_destroy }}
+        run: |
+          if [[ "$REF" != "refs/heads/main" ]]; then
+            echo "::error::Run this workflow from the main branch."
+            exit 1
+          fi
+
+          if [[ "$CONFIRM_DESTROY" != "DESTROY-GAME-CLIENT" ]]; then
+            echo "::error::Type DESTROY-GAME-CLIENT to confirm."
+            exit 1
+          fi
+
+  destroy_plan:
+    name: Create Game Client destroy plan
+    needs: confirm
+    runs-on: [self-hosted, Linux, X64]
+    env:
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up CLI tools
+        uses: jdx/mise-action@v2
+
+      - name: Initialize backend and providers
+        run: tofu init -input=false
+
+      - name: Create destroy plan
+        run: |
+          tofu plan -destroy -input=false -no-color -out=tfplan >/dev/null
+          echo "Plan written to tfplan."
+
+      - name: Summarize destroy plan to job summary
+        run: |
+          {
+            echo "### OpenTofu Destroy Plan Summary (\`${{ env.TOFU_DIRECTORY }}\`)"
+            tofu show -json tfplan | tf-summarize -md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Encrypt plan
+        env:
+          TF_PLAN_PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+        run: |
+          if ! command -v openssl >/dev/null 2>&1; then
+            echo "::error::openssl is not available on this runner."
+            exit 1
+          fi
+          if [ -z "$TF_PLAN_PASSPHRASE" ]; then
+            echo "::error::TF_PLAN_PASSPHRASE secret is empty."
+            exit 1
+          fi
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in tfplan -out tfplan.enc -pass env:TF_PLAN_PASSPHRASE
+          rm -f tfplan
+
+      - name: Upload destroy plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-client-destroy-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.TOFU_DIRECTORY }}/tfplan.enc
+          retention-days: 1
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc
+
+  destroy_apply:
+    name: Apply Game Client destroy plan
+    needs: destroy_plan
+    runs-on: [self-hosted, Linux, X64]
+    environment: production
+    env:
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up CLI tools
+        uses: jdx/mise-action@v2
+
+      - name: Initialize backend and providers
+        run: tofu init -input=false
+
+      - name: Download destroy plan
+        uses: actions/download-artifact@v4
+        with:
+          name: game-client-destroy-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.TOFU_DIRECTORY }}
+
+      - name: Decrypt plan
+        env:
+          TF_PLAN_PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+        run: |
+          if ! command -v openssl >/dev/null 2>&1; then
+            echo "::error::openssl is not available on this runner."
+            exit 1
+          fi
+          if [ -z "$TF_PLAN_PASSPHRASE" ]; then
+            echo "::error::TF_PLAN_PASSPHRASE secret is empty."
+            exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in tfplan.enc -out tfplan -pass env:TF_PLAN_PASSPHRASE
+          rm -f tfplan.enc
+
+      - name: Apply destroy plan
+        run: |
+          tofu apply -input=false tfplan >/dev/null
+          echo "Apply finished."
+
+      - name: Remove plan files
+        if: always()
+        run: rm -f tfplan tfplan.enc

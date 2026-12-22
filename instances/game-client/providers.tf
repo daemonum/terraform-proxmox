@@ -1,5 +1,8 @@
 provider "proxmox" {
-  endpoint  = var.proxmox_url
-  api_token = "${var.proxmox_id}=${var.proxmox_secret}"
-  insecure  = true
+  endpoint = data.sops_file.secrets.data["proxmox_api_url"]
+  api_token = join("=", [
+    data.sops_file.secrets.data["proxmox_api_user"],
+    data.sops_file.secrets.data["proxmox_api_token"],
+  ])
+  insecure = true
 }
