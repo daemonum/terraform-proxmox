@@ -1,6 +1,7 @@
 locals {
+  # Runs on pazuzu. Template 9003 lives on bael; the provider clones there, then migrates the VM and its local disks to pazuzu.
   nodes = [{
-    target_node     = "bael"
+    target_node     = "pazuzu"
     vm_id           = 1901
     hostname_suffix = "01"
     }
