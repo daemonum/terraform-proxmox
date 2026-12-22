@@ -58,7 +58,7 @@ locals {
 
     # Passthrough by mapping because a raw PCI id needs root login, not an API token.
     pci_devices = [{
-      mapping = "gpu"
+      mapping = "pazuzu-geforce-3080-ti"
       pcie    = true
       rombar  = true
     }]
